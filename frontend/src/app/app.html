@@ -1,231 +1,365 @@
-<div class="app-shell">
-  <header class="topbar">
-    <button class="brand" type="button" (click)="setView('shop')">
-      <span class="brand-mark">M</span>
-      <span>Meesho</span>
-    </button>
+<div class="meesho-page">
+  <header class="meesho-header">
+    <div class="top-row">
+      <div class="logo">meesho</div>
+      <label class="search">
+        <span class="search-icon">⌕</span>
+        <input placeholder="Try Saree, Kurti or Search by Product Code" />
+      </label>
+      <nav class="header-links">
+        <span>Become a Supplier</span>
+        <span>Investor Relations</span>
+        <span class="profile-trigger">♙<b>Profile</b></span>
+        <span>🛒<b>Cart</b></span>
+      </nav>
+    </div>
 
-    <label class="search-box">
-      <span>Search</span>
-      <input
-        type="search"
-        placeholder="Try saree, kurti, lipstick"
-        [ngModel]="searchTerm()"
-        (ngModelChange)="searchTerm.set($event)"
-      />
-    </label>
-
-    <nav class="top-actions" aria-label="Primary">
-      <button type="button" [class.active]="activeView() === 'shop'" (click)="setView('shop')">Shop</button>
-      <button type="button" [class.active]="activeView() === 'seller'" (click)="setView('seller')">Seller</button>
-      <button type="button" [class.active]="activeView() === 'auth'" (click)="setView('auth')">Account</button>
-      <button class="cart-button" type="button" [class.active]="activeView() === 'cart'" (click)="setView('cart')">
-        Cart
-        <span>{{ cartCount() }}</span>
-      </button>
+    <nav class="category-nav">
+      @for (item of navItems; track item) {
+        <span>{{ item }}</span>
+      }
     </nav>
   </header>
 
-  <main>
-    @if (activeView() === 'shop') {
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">Lowest prices, trusted suppliers</p>
-          <h1>Fresh fashion and home finds for every cart.</h1>
-          <p>
-            Browse curated deals, compare supplier ratings, and build a cart with
-            fast local checkout.
-          </p>
-          <div class="hero-actions">
-            <button type="button" (click)="setCategory('Sarees')">Shop sarees</button>
-            <button class="ghost" type="button" (click)="setCategory('Beauty')">Beauty picks</button>
-          </div>
-        </div>
-
-        <div class="deal-panel" aria-label="Today deal">
-          <div>
-            <span class="deal-tag">Today</span>
-            <h2>Under Rs. 499</h2>
-            <p>Popular styles with free delivery labels.</p>
-          </div>
-          <div class="deal-stack">
-            <span>Kurtis</span>
-            <strong>62% off</strong>
-          </div>
-        </div>
-      </section>
-
-      <section class="category-strip" aria-label="Categories">
-        @for (category of categories; track category) {
-          <button
-            type="button"
-            [class.active]="selectedCategory() === category"
-            (click)="setCategory(category)"
-          >
-            {{ category }}
-          </button>
+  <section class="mega-menu popular-menu">
+    @for (column of popularMenu; track column.title) {
+      <div class="menu-column">
+        <h3>{{ column.title }}</h3>
+        @for (item of column.items; track item) {
+          <p>{{ item }}</p>
         }
-      </section>
+      </div>
+    }
+  </section>
 
-      <section class="catalog-layout">
+  <section class="mega-menu ethnic-menu">
+    @for (column of ethnicMenu; track column.title) {
+      <div class="menu-column">
+        <h3>{{ column.title }}</h3>
+        @for (item of column.items; track item) {
+          <p>{{ item }}</p>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="mega-menu western-menu">
+    @for (column of westernMenu; track column.title) {
+      <div class="menu-column">
+        <h3>{{ column.title }}</h3>
+        @for (item of column.items; track item) {
+          <p>{{ item }}</p>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="mega-menu men-menu">
+    @for (column of menMenu; track column.title) {
+      <div class="menu-column">
+        <h3>{{ column.title }}</h3>
+        @for (item of column.items; track item) {
+          <p>{{ item }}</p>
+        }
+      </div>
+    }
+  </section>
+
+  <main>
+    <section class="hero-sale">
+      <div class="sale-left">
+        <div class="sunburst">FIRST SUNDAY<br />MAHA SALE</div>
+        <div class="date-badge">7th JUNE</div>
+      </div>
+      <div class="sale-center">
+        <p>Upto <strong>35% OFF</strong> on your 1st order</p>
+        <div class="qr">▦</div>
+        <span>Only on App</span>
+      </div>
+      <div class="sale-right">
+        <h1>Smart Shopping<br />Trusted by Millions</h1>
+        <button>Shop Now</button>
+      </div>
+    </section>
+
+    <section class="promise-strip">
+      <span>↩ 7 Days Easy Return</span>
+      <span>💵 Cash on Delivery</span>
+      <span>🛍 Lowest Prices</span>
+    </section>
+
+    <section class="round-categories">
+      @for (category of categories; track category[0]) {
+        <article>
+          <img [src]="category[1]" [alt]="category[0]" />
+          <p>{{ category[0] }}</p>
+        </article>
+      }
+    </section>
+
+    <section class="gold-banner">
+      <div>
+        <p>Products you Love. Quality we Trust.</p>
+        <button>Shop Now</button>
+      </div>
+      <div class="gold-cards">
+        <span>Lehengas</span>
+        <span>Menswear</span>
+        <span>Sarees</span>
+        <span>Jewellery</span>
+      </div>
+    </section>
+
+    <section class="brand-section">
+      <div class="section-title">
+        <h2>Original Brands <span>✹</span></h2>
+        <a>VIEW ALL ›</a>
+      </div>
+      <div class="brand-cards">
+        <article>Personal Care</article>
+        <article>Electronics</article>
+        <article>Makeup</article>
+        <article>Smart Phones</article>
+        <article>Men Perfume</article>
+        <article>Bags</article>
+      </div>
+    </section>
+
+    <section class="app-promo">
+      <aside>
+        <h2>Up to<br />35% OFF</h2>
+        <p>on first order<br />*Only on App</p>
+        <button>Download Now</button>
+      </aside>
+      <div class="promo-cards">
+        <span>Trending Now</span>
+        <span>Budget Buys</span>
+        <span>Top Rated Picks</span>
+        <span>Daily Essentials</span>
+      </div>
+    </section>
+
+    <section class="listing">
+      <h2>Products For You</h2>
+      <div class="listing-grid">
         <aside class="filters">
-          <div>
-            <h2>Filters</h2>
-            <p>{{ filteredProducts().length }} products found</p>
-          </div>
-
-          <label>
-            Sort by
-            <select [ngModel]="sortKey()" (ngModelChange)="sortKey.set($event)">
-              <option value="popular">Most popular</option>
-              <option value="low">Price: low to high</option>
-              <option value="high">Price: high to low</option>
-              <option value="rating">Top rated</option>
-            </select>
-          </label>
-
-          <div class="trust-list">
-            <span>Cash on delivery</span>
-            <span>Free returns</span>
-            <span>Supplier verified</span>
+          <div class="sort-box">Sort by : <b>Relevance</b>⌄</div>
+          <div class="filter-card">
+            <h3>FILTERS</h3>
+            <small>1000+ Products</small>
+            <div class="filter-open">
+              <h4>Category ˄</h4>
+              <label class="mini-search">⌕ Search</label>
+              <p><span></span>Women T-shirts</p>
+              <p><span></span>Women Tops And Tunics</p>
+              <p><span></span>Analog Watches</p>
+              <p><span></span>Appliance Covers</p>
+              <p><span></span>Bangles & Bracelets</p>
+              <p><span></span>Bedsheets</p>
+              <p><span></span>Blouses</p>
+              <a>Show More</a>
+            </div>
+            <div class="gender-chips">
+              <h4>Gender ˄</h4>
+              <button>Boys</button><button>Girls</button><button>Men</button><button>Women</button>
+            </div>
+            @for (group of filterGroups.slice(2); track group) {
+              <div class="filter-row">{{ group }} <span>⌄</span></div>
+            }
           </div>
         </aside>
 
-        <section class="product-grid" aria-label="Products">
-          @for (product of filteredProducts(); track product.id) {
-            <article
-              class="product-card"
-              [class.selected]="selectedProduct()?.id === product.id"
-              (click)="selectProduct(product)"
-            >
-              <div class="product-media">
+        <section class="product-grid">
+          @for (product of products; track product.name) {
+            <article class="product-card">
+              <div class="image-wrap">
                 <img [src]="product.image" [alt]="product.name" />
-                <span [style.background]="product.color">{{ product.badge }}</span>
+                @if (product.note) {
+                  <span>{{ product.note }}</span>
+                }
               </div>
-              <div class="product-body">
-                <p>{{ product.name }}</p>
-                <div class="price-line">
-                  <strong>{{ product.price | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
-                  <span>{{ product.originalPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
-                </div>
-                <div class="meta-line">
-                  <span>{{ product.rating }} star</span>
-                  <span>{{ product.orders }} orders</span>
-                </div>
-                <button type="button" (click)="$event.stopPropagation(); addToCart(product)">Add to cart</button>
-              </div>
+              <p>{{ product.name }}</p>
+              <h3>{{ product.price }}</h3>
+              <div class="rating"><b>{{ product.rating }} ★</b> {{ product.reviews }}</div>
             </article>
-          } @empty {
-            <div class="empty-state">
-              <h2>No products found</h2>
-              <p>Try another search or category.</p>
-            </div>
           }
         </section>
+      </div>
+    </section>
 
-        @if (selectedProduct(); as product) {
-          <aside class="detail-panel">
-            <img [src]="product.image" [alt]="product.name" />
-            <span class="detail-category">{{ product.category }}</span>
-            <h2>{{ product.name }}</h2>
-            <p>Sold by {{ product.supplier }} with {{ product.reviews }} customer reviews.</p>
-            <div class="detail-price">
-              <strong>{{ product.price | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
-              <span>{{ product.originalPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
-            </div>
-            <button type="button" (click)="addToCart(product)">Add to cart</button>
-          </aside>
-        }
-      </section>
-    }
-
-    @if (activeView() === 'cart') {
-      <section class="page-panel cart-layout">
+    <section class="site-footer">
+      <div class="footer-top">
         <div>
-          <p class="eyebrow">Shopping cart</p>
-          <h1>{{ cartCount() }} items ready for checkout</h1>
+          <h2>Shop Non-Stop on Meesho</h2>
+          <p>Trusted by crores of Indians<br />Cash on Delivery</p>
+          <div class="store-badges"><span>▶ Google Play</span><span> App Store</span></div>
         </div>
+        <div>
+          <h3>Careers</h3>
+          <p>Become a supplier</p>
+          <p>Hall of Fame</p>
+          <p>Sitemap</p>
+        </div>
+        <div>
+          <h3>Legal and Policies</h3>
+          <p>Meesho Tech Blog</p>
+          <p>Notices and Returns</p>
+        </div>
+        <div>
+          <h3>Reach out to us</h3>
+          <p class="socials">● ◎ ▶ in 🐦</p>
+        </div>
+        <div>
+          <h3>Contact Us</h3>
+          <p>Meesho Technologies Private Limited<br />CIN: U62099KA2024PTC186568<br />Bangalore, Karnataka, India, 560103<br />© 2015-2026 Meesho.com</p>
+        </div>
+      </div>
 
-        <div class="cart-content">
-          <section class="cart-list">
-            @for (item of cart(); track item.id) {
-              <article class="cart-item">
-                <img [src]="item.image" [alt]="item.name" />
-                <div>
-                  <h2>{{ item.name }}</h2>
-                  <p>{{ item.supplier }}</p>
-                  <strong>{{ item.price | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
-                </div>
-                <div class="quantity-control">
-                  <button type="button" (click)="changeQuantity(item.id, -1)">-</button>
-                  <span>{{ item.quantity }}</span>
-                  <button type="button" (click)="changeQuantity(item.id, 1)">+</button>
-                </div>
-                <button class="remove" type="button" (click)="removeFromCart(item.id)">Remove</button>
-              </article>
-            } @empty {
-              <div class="empty-state">
-                <h2>Your cart is empty</h2>
-                <p>Add a product from the shop to see it here.</p>
-                <button type="button" (click)="setView('shop')">Continue shopping</button>
-              </div>
+      <article class="about-card">
+        <h3>More About Meesho ˄</h3>
+        <h2>Discover a World of Affordable Fashion & Everyday Essentials</h2>
+        <p>Upgrade your wardrobe and stock your home with the latest trends and essentials at prices designed for everyday value. Meesho offers a vast selection of products across all categories, ensuring you find everything you need at prices suited for everyday budgets.</p>
+        <h2>Latest Women's Fashion Is Right Here</h2>
+        <h3>Western Wear for Women</h3>
+        <p>Find trendy dresses, casual jeans, and comfortable tops suitable for any occasion. Our collection reflects current trends, with fresh styles added regularly.</p>
+        <h3>Accessories, Jewellery, and Footwear</h3>
+        <p>Choose from jewellery sets, handbags, belts, and footwear to complement your style.</p>
+        <h2>Largest Collection of Menswear and Accessories</h2>
+        <p>Explore men's western wear, ethnic wear, accessories, footwear, beauty products, baby care, kids fashion wear, home decor, electronics, office supplies and stationery.</p>
+        <h2 class="pink-heading">Download Meesho App Now</h2>
+        <h2>More Than Just Shopping</h2>
+        <p>Interested in selling online? Meesho enables individuals to start their selling journey with ease.</p>
+        <h2 class="pink-heading">Online Shopping</h2>
+        @for (group of footerLinks; track group.title) {
+          <h3>{{ group.title }}</h3>
+          <p class="link-cloud">
+            @for (link of group.links; track link) {
+              <a>{{ link }}</a>
             }
+          </p>
+        }
+      </article>
+    </section>
+
+    <section class="auth-screen">
+      <div class="simple-logo">meesho</div>
+      <div class="auth-card-static">
+        <div class="auth-art">
+          <div class="mini-products">₹250<br />Sarees</div>
+          <div class="mini-products">₹200<br />Kurtis</div>
+          <h2>Great Quality<br />Lowest prices</h2>
+        </div>
+        <div class="auth-body">
+          <h2>Sign Up to view your cart items</h2>
+          <div class="phone-row"><span>Country<br /><b>IN +91</b></span><span>Phone Number<br /><b>6235778547</b></span></div>
+          <button>Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="empty-cart-screen">
+      <div class="simple-logo">meesho</div>
+      <div class="empty-cart-box">
+        <div class="cart-illustration">🛒</div>
+        <h3>Your cart is empty</h3>
+        <p>Just relax, let us help you find some first-class products</p>
+        <button>Start Shopping</button>
+      </div>
+    </section>
+
+    <section class="product-detail-page">
+      <div class="download-strip">🎁 Shop on App to get upto <b>35% OFF</b> on 1st order <button>Download Now</button></div>
+      <p class="breadcrumb">Home / Mens Personal Care & Grooming / Men Face Care / Men's Face Wash / Muuchstac Oc...</p>
+      <div class="detail-layout">
+        <aside class="thumbs">
+          <img src="https://images.unsplash.com/photo-1556228578-8c89e6adf883?auto=format&fit=crop&w=160&q=80" alt="" />
+          <img src="https://images.unsplash.com/photo-1556228453-efd6c1ff04f6?auto=format&fit=crop&w=160&q=80" alt="" />
+          <img src="https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?auto=format&fit=crop&w=160&q=80" alt="" />
+        </aside>
+        <section class="main-product-image">
+          <img src="https://images.unsplash.com/photo-1556228578-8c89e6adf883?auto=format&fit=crop&w=800&q=80" alt="Face wash" />
+          <div class="buy-buttons"><button>🛒 Add to Cart</button><button>» Buy Now</button></div>
+        </section>
+        <aside class="product-info-card">
+          <h2>Muuchstac Ocean Face Wash for Men | Fight Acne & Pimples, Brighten Skin, Clears Dirt, Oil Control, Refreshing Feel - Multi-Action Formula | 100 ml | Pack of 2</h2>
+          <div class="product-price">₹238 <span>₹598</span> <b>60% off</b></div>
+          <p><b class="rating-pill">4.1 ★</b> 260338 Ratings, 80744 Reviews</p>
+          <hr />
+          <p>🛍 Mall &nbsp; ✹ Original Brand &nbsp; ✹ Authorised Seller</p>
+        </aside>
+      </div>
+
+      <div class="detail-lower">
+        <div></div>
+        <div class="right-details">
+          <section class="panel">
+            <h2>Product Highlights <a>COPY</a></h2>
+            <div class="highlight-grid"><p>Skin Type<br /><b>All Skin Types</b></p><p>Concern<br /><b>Acne/Pimple</b></p><p>Capacity<br /><b>100-200ml</b></p><p>Flavour<br /><b>Aloe Vera</b></p></div>
+            <h3>Additional Details ⌄</h3>
           </section>
-
-          <aside class="summary-card">
-            <h2>Price details</h2>
-            <div><span>Subtotal</span><strong>{{ cartTotal() | currency: 'INR' : 'symbol' : '1.0-0' }}</strong></div>
-            <div><span>Delivery</span><strong>Free</strong></div>
-            <div><span>Savings</span><strong>{{ savings() | currency: 'INR' : 'symbol' : '1.0-0' }}</strong></div>
-            <button type="button" [disabled]="cartCount() === 0">Place order</button>
-          </aside>
+          <section class="panel seller-panel">
+            <h2>Sold By</h2>
+            <div><span class="store-icon">▤</span><h3>Triology Solutions</h3><button>View Shop</button></div>
+            <p><b>4.2★</b> 208,782 Ratings &nbsp;&nbsp; <b>1,075</b> Followers &nbsp;&nbsp; <b>3</b> Products</p>
+          </section>
+          <section class="panel">
+            <h2>Check Delivery Date</h2>
+            <p>Enter Delivery Pincode</p>
+            <hr />
+            <h3>🚚 Enter Pincode for Estimated Delivery Date</h3>
+            <h3>▣ Dispatch in 1 day</h3>
+          </section>
+          <section class="panel reviews-panel">
+            <h2>Product Ratings & Reviews</h2>
+            <div class="review-summary">
+              <strong>4.1★</strong>
+              <div><p>Excellent <span></span> 152084</p><p>Very Good <span></span> 43196</p><p>Good <span></span> 25039</p><p>Average <span></span> 10549</p><p>Poor <span></span> 29470</p></div>
+            </div>
+            <h3>Real Images and videos from customers</h3>
+            <div class="video-row"><span>▶</span><span>▶</span><span>▶</span><span>▶</span><span>+22281</span></div>
+            <article class="user-review"><h3>Pradeep Kar</h3><b>5.0 ★</b><p>Nice packing and good product. Everyone should buy this product. I am very satisfied and delivered earlier.thank u</p><div class="review-pics"><span></span><span></span><span></span></div><p>👍 Helpful (27)</p></article>
+            <article class="user-review"><h3>Kundan Sharma</h3><b>5.0 ★</b><p>bahut Achcha hai jag jagjit do you use to kya kar rahe hai na hai to kya kar rahi hai</p><div class="review-pics"><span></span><span></span></div><p>👍 Helpful (12)</p></article>
+            <a>VIEW ALL REVIEWS ›</a>
+          </section>
         </div>
-      </section>
-    }
+      </div>
 
-    @if (activeView() === 'seller') {
-      <section class="page-panel seller-grid">
-        <div class="seller-main">
-          <p class="eyebrow">Seller dashboard</p>
-          <h1>Track listings, orders, and supplier performance.</h1>
-          <div class="metric-grid">
-            <article><span>Orders</span><strong>1,248</strong><p>+18% this week</p></article>
-            <article><span>Revenue</span><strong>Rs. 4.8L</strong><p>Settled daily</p></article>
-            <article><span>Returns</span><strong>2.1%</strong><p>Healthy score</p></article>
-          </div>
-        </div>
-
-        <form class="listing-form">
-          <h2>Add product</h2>
-          <label>Product name<input type="text" value="Chikankari Kurti" /></label>
-          <label>Category<select><option>Kurtis</option><option>Sarees</option><option>Home</option></select></label>
-          <label>Price<input type="number" value="549" /></label>
-          <button type="button">Save listing</button>
-        </form>
-      </section>
-    }
-
-    @if (activeView() === 'auth') {
-      <section class="page-panel auth-layout">
-        <div>
-          <p class="eyebrow">Account</p>
-          <h1>Login to sync orders, wishlist, and addresses.</h1>
-          <p>Use the same account for shopping and seller tools.</p>
-        </div>
-
-        <form class="auth-card">
-          <div class="mode-tabs">
-            <button type="button" [ngClass]="{ active: loginMode() === 'login' }" (click)="loginMode.set('login')">Login</button>
-            <button type="button" [ngClass]="{ active: loginMode() === 'signup' }" (click)="loginMode.set('signup')">Sign up</button>
-          </div>
-          @if (loginMode() === 'signup') {
-            <label>Name<input type="text" placeholder="Your name" /></label>
+      <section class="people-viewed">
+        <h2>People also viewed</h2>
+        <div class="product-grid related">
+          @for (product of products.slice(8); track product.name) {
+            <article class="product-card">
+              <div class="image-wrap"><img [src]="product.image" [alt]="product.name" /></div>
+              <p>{{ product.name }}</p><h3>{{ product.price }}</h3>
+            </article>
           }
-          <label>Email<input type="email" placeholder="you@example.com" /></label>
-          <label>Password<input type="password" placeholder="Password" /></label>
-          <button type="button">{{ loginMode() === 'login' ? 'Login' : 'Create account' }}</button>
-        </form>
+        </div>
       </section>
-    }
+    </section>
+
+    <section class="checkout-page">
+      <div class="checkout-header">
+        <div class="simple-logo">meesho</div>
+        <div class="steps"><span>1<br />Cart</span><span>2<br />Address</span><span>3<br />Payment</span><span>4<br />Summary</span></div>
+      </div>
+      <div class="checkout-layout">
+        <section>
+          <h2>Product Details</h2>
+          <article class="checkout-item"><img src="https://images.unsplash.com/photo-1600369672770-985fd30004eb?auto=format&fit=crop&w=150&q=80" alt="" /><div><h3>Imvelo Food Wrapping Paper Roll - 25 + 25 Mtr...</h3><p>₹119 <span>₹122</span> 2% Off</p><p>Size: Free Size · Qty:1</p><p>× REMOVE</p></div><b>EDIT</b></article>
+          <article class="checkout-item active"><img src="https://images.unsplash.com/photo-1556228578-8c89e6adf883?auto=format&fit=crop&w=150&q=80" alt="" /><div><h3>Muuchstac Ocean Face Wash for Men | Fight Acne &...</h3><p>₹238 <span>₹598</span> 60% Off</p><p>Size: Free Size · Qty:1</p><p>× REMOVE</p></div><b>EDIT</b></article>
+        </section>
+        <aside class="price-details">
+          <h2>Price Details (2 Items)</h2>
+          <p><span>Product Price</span><b>+ ₹720</b></p>
+          <p><span>Total Discounts</span><b>- ₹363</b></p>
+          <hr />
+          <h3><span>Order Total</span><b>₹357</b></h3>
+          <div class="discount">✹ Yay! Your total discount is ₹363</div>
+          <small>Clicking on 'Continue' will not deduct any money</small>
+          <button>Continue</button>
+          <div class="safe-card">Meesho Safe<br /><b>Your Safety, Our Priority</b></div>
+        </aside>
+      </div>
+    </section>
   </main>
 </div>
