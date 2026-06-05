@@ -1,0 +1,23 @@
+﻿Date	Time	Severity	PID	TID	Function	Message
+05-06-2026	11:26:21.740	 INFO	 31840	 68524	DllMain	"DLL_PROCESS_ATTACH Thu Jan  2 23:38:14 2025 11.3.2440.11"
+05-06-2026	11:26:21.775	 INFO	 31840	 68524	DllMain	"PROCESS ATTACHED"
+05-06-2026	11:26:21.807	 INFO	 31840	 58820	LateInitialization	"Intialization..."
+05-06-2026	11:26:21.813	 INFO	 31840	 58820	LoadDisplayDevicesName	"DisplayDevices : "
+05-06-2026	11:26:21.825	 INFO	 31840	 58820	LoadDisplayDevicesName	"\\.\DISPLAY1"
+05-06-2026	11:26:21.844	 INFO	 31840	 58820	LoadDisplayDevicesName	"\\.\DISPLAY2"
+05-06-2026	11:26:21.865	 INFO	 31840	 58820	LoadDisplayDevicesName	"\\.\DISPLAY3"
+05-06-2026	11:26:21.942	ERROR	 31840	 58820	LateInitialization	"std::exception caught = GetFileVersionInfoSizeW failed with 1813
+"
+05-06-2026	11:26:21.959	 INFO	 31840	 58820	LateInitialization	"Exe = C:\Program Files\Git\usr\bin\sh.exe
+ProductName = 
+FileDescription = 
+ShadowFolder = %LOCALAPPDATA%\EndpointDLP\print-shadow
+ParsingMode = Hybrid
+DeletePrinterShadowFiles = 1
+PrinterUseDisplayDevicesList = 0
+EnablePrinterEscapeProcessing = 1
+EnableWatermarkForAll = 0
+MaxPrintPages = 4294967295
+GdiPlusToken = 91225937
+ExcludedEscapes = 4117, 37, 4118, 4115, 4121, "
+05-06-2026	11:26:21.966	 INFO	 31840	 58820	LateInitialization	"Intialization finished"

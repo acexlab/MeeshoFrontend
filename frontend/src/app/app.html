@@ -1,0 +1,231 @@
+<div class="app-shell">
+  <header class="topbar">
+    <button class="brand" type="button" (click)="setView('shop')">
+      <span class="brand-mark">M</span>
+      <span>Meesho</span>
+    </button>
+
+    <label class="search-box">
+      <span>Search</span>
+      <input
+        type="search"
+        placeholder="Try saree, kurti, lipstick"
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)"
+      />
+    </label>
+
+    <nav class="top-actions" aria-label="Primary">
+      <button type="button" [class.active]="activeView() === 'shop'" (click)="setView('shop')">Shop</button>
+      <button type="button" [class.active]="activeView() === 'seller'" (click)="setView('seller')">Seller</button>
+      <button type="button" [class.active]="activeView() === 'auth'" (click)="setView('auth')">Account</button>
+      <button class="cart-button" type="button" [class.active]="activeView() === 'cart'" (click)="setView('cart')">
+        Cart
+        <span>{{ cartCount() }}</span>
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    @if (activeView() === 'shop') {
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Lowest prices, trusted suppliers</p>
+          <h1>Fresh fashion and home finds for every cart.</h1>
+          <p>
+            Browse curated deals, compare supplier ratings, and build a cart with
+            fast local checkout.
+          </p>
+          <div class="hero-actions">
+            <button type="button" (click)="setCategory('Sarees')">Shop sarees</button>
+            <button class="ghost" type="button" (click)="setCategory('Beauty')">Beauty picks</button>
+          </div>
+        </div>
+
+        <div class="deal-panel" aria-label="Today deal">
+          <div>
+            <span class="deal-tag">Today</span>
+            <h2>Under Rs. 499</h2>
+            <p>Popular styles with free delivery labels.</p>
+          </div>
+          <div class="deal-stack">
+            <span>Kurtis</span>
+            <strong>62% off</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="category-strip" aria-label="Categories">
+        @for (category of categories; track category) {
+          <button
+            type="button"
+            [class.active]="selectedCategory() === category"
+            (click)="setCategory(category)"
+          >
+            {{ category }}
+          </button>
+        }
+      </section>
+
+      <section class="catalog-layout">
+        <aside class="filters">
+          <div>
+            <h2>Filters</h2>
+            <p>{{ filteredProducts().length }} products found</p>
+          </div>
+
+          <label>
+            Sort by
+            <select [ngModel]="sortKey()" (ngModelChange)="sortKey.set($event)">
+              <option value="popular">Most popular</option>
+              <option value="low">Price: low to high</option>
+              <option value="high">Price: high to low</option>
+              <option value="rating">Top rated</option>
+            </select>
+          </label>
+
+          <div class="trust-list">
+            <span>Cash on delivery</span>
+            <span>Free returns</span>
+            <span>Supplier verified</span>
+          </div>
+        </aside>
+
+        <section class="product-grid" aria-label="Products">
+          @for (product of filteredProducts(); track product.id) {
+            <article
+              class="product-card"
+              [class.selected]="selectedProduct()?.id === product.id"
+              (click)="selectProduct(product)"
+            >
+              <div class="product-media">
+                <img [src]="product.image" [alt]="product.name" />
+                <span [style.background]="product.color">{{ product.badge }}</span>
+              </div>
+              <div class="product-body">
+                <p>{{ product.name }}</p>
+                <div class="price-line">
+                  <strong>{{ product.price | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+                  <span>{{ product.originalPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                </div>
+                <div class="meta-line">
+                  <span>{{ product.rating }} star</span>
+                  <span>{{ product.orders }} orders</span>
+                </div>
+                <button type="button" (click)="$event.stopPropagation(); addToCart(product)">Add to cart</button>
+              </div>
+            </article>
+          } @empty {
+            <div class="empty-state">
+              <h2>No products found</h2>
+              <p>Try another search or category.</p>
+            </div>
+          }
+        </section>
+
+        @if (selectedProduct(); as product) {
+          <aside class="detail-panel">
+            <img [src]="product.image" [alt]="product.name" />
+            <span class="detail-category">{{ product.category }}</span>
+            <h2>{{ product.name }}</h2>
+            <p>Sold by {{ product.supplier }} with {{ product.reviews }} customer reviews.</p>
+            <div class="detail-price">
+              <strong>{{ product.price | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+              <span>{{ product.originalPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+            </div>
+            <button type="button" (click)="addToCart(product)">Add to cart</button>
+          </aside>
+        }
+      </section>
+    }
+
+    @if (activeView() === 'cart') {
+      <section class="page-panel cart-layout">
+        <div>
+          <p class="eyebrow">Shopping cart</p>
+          <h1>{{ cartCount() }} items ready for checkout</h1>
+        </div>
+
+        <div class="cart-content">
+          <section class="cart-list">
+            @for (item of cart(); track item.id) {
+              <article class="cart-item">
+                <img [src]="item.image" [alt]="item.name" />
+                <div>
+                  <h2>{{ item.name }}</h2>
+                  <p>{{ item.supplier }}</p>
+                  <strong>{{ item.price | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+                </div>
+                <div class="quantity-control">
+                  <button type="button" (click)="changeQuantity(item.id, -1)">-</button>
+                  <span>{{ item.quantity }}</span>
+                  <button type="button" (click)="changeQuantity(item.id, 1)">+</button>
+                </div>
+                <button class="remove" type="button" (click)="removeFromCart(item.id)">Remove</button>
+              </article>
+            } @empty {
+              <div class="empty-state">
+                <h2>Your cart is empty</h2>
+                <p>Add a product from the shop to see it here.</p>
+                <button type="button" (click)="setView('shop')">Continue shopping</button>
+              </div>
+            }
+          </section>
+
+          <aside class="summary-card">
+            <h2>Price details</h2>
+            <div><span>Subtotal</span><strong>{{ cartTotal() | currency: 'INR' : 'symbol' : '1.0-0' }}</strong></div>
+            <div><span>Delivery</span><strong>Free</strong></div>
+            <div><span>Savings</span><strong>{{ savings() | currency: 'INR' : 'symbol' : '1.0-0' }}</strong></div>
+            <button type="button" [disabled]="cartCount() === 0">Place order</button>
+          </aside>
+        </div>
+      </section>
+    }
+
+    @if (activeView() === 'seller') {
+      <section class="page-panel seller-grid">
+        <div class="seller-main">
+          <p class="eyebrow">Seller dashboard</p>
+          <h1>Track listings, orders, and supplier performance.</h1>
+          <div class="metric-grid">
+            <article><span>Orders</span><strong>1,248</strong><p>+18% this week</p></article>
+            <article><span>Revenue</span><strong>Rs. 4.8L</strong><p>Settled daily</p></article>
+            <article><span>Returns</span><strong>2.1%</strong><p>Healthy score</p></article>
+          </div>
+        </div>
+
+        <form class="listing-form">
+          <h2>Add product</h2>
+          <label>Product name<input type="text" value="Chikankari Kurti" /></label>
+          <label>Category<select><option>Kurtis</option><option>Sarees</option><option>Home</option></select></label>
+          <label>Price<input type="number" value="549" /></label>
+          <button type="button">Save listing</button>
+        </form>
+      </section>
+    }
+
+    @if (activeView() === 'auth') {
+      <section class="page-panel auth-layout">
+        <div>
+          <p class="eyebrow">Account</p>
+          <h1>Login to sync orders, wishlist, and addresses.</h1>
+          <p>Use the same account for shopping and seller tools.</p>
+        </div>
+
+        <form class="auth-card">
+          <div class="mode-tabs">
+            <button type="button" [ngClass]="{ active: loginMode() === 'login' }" (click)="loginMode.set('login')">Login</button>
+            <button type="button" [ngClass]="{ active: loginMode() === 'signup' }" (click)="loginMode.set('signup')">Sign up</button>
+          </div>
+          @if (loginMode() === 'signup') {
+            <label>Name<input type="text" placeholder="Your name" /></label>
+          }
+          <label>Email<input type="email" placeholder="you@example.com" /></label>
+          <label>Password<input type="password" placeholder="Password" /></label>
+          <button type="button">{{ loginMode() === 'login' ? 'Login' : 'Create account' }}</button>
+        </form>
+      </section>
+    }
+  </main>
+</div>
