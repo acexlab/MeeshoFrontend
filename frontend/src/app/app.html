@@ -7,7 +7,13 @@
         <input placeholder="Try Saree, Kurti or Search by Product Code" />
       </label>
       <nav class="header-links">
-        <span>Become a Supplier</span>
+        <span class="supplier-link">
+          @if (sellerSession) {
+            <button type="button" (click)="sellerLogout()">Logout Seller</button>
+          } @else {
+            <span>Become a Supplier</span>
+          }
+        </span>
         <span>Investor Relations</span>
         <span class="profile-trigger">♙<b>Profile</b></span>
         <span>🛒<b>Cart</b></span>
@@ -66,6 +72,300 @@
   </section>
 
   <main>
+    @if (sellerSession) {
+      <section class="seller-workspace">
+        <aside class="seller-sidebar">
+          <div>
+            <p>Seller Panel</p>
+            <h2>{{ sellerSession.shopName }}</h2>
+            <span>{{ sellerSession.ownerName }}</span>
+            <span>{{ sellerSession.email }}</span>
+          </div>
+          <nav>
+            @for (module of sellerModules; track module.title) {
+              <a>{{ module.title }}</a>
+            }
+          </nav>
+          <button type="button" (click)="sellerLogout()">Logout</button>
+        </aside>
+
+        <section class="seller-content">
+          <div class="seller-title-row">
+            <div>
+              <p>LocalStorage seller access is active</p>
+              <h1>Seller Dashboard</h1>
+            </div>
+            <button type="button">Add Product</button>
+          </div>
+
+          <div class="seller-stats">
+            <article><span>Revenue</span><b>Rs {{ sellerRevenue }}</b><small>This month</small></article>
+            <article><span>Orders</span><b>{{ totalSellerOrders }}</b><small>Ready to process</small></article>
+            <article><span>Products</span><b>{{ sellerProducts.length }}</b><small>Listed locally</small></article>
+            <article><span>Inventory Alerts</span><b>{{ lowStockCount }}</b><small>Low or out of stock</small></article>
+            <article><span>New Orders</span><b>{{ pendingOrderCount }}</b><small>Need action</small></article>
+            <article><span>Dispatched</span><b>{{ dispatchedOrderCount }}</b><small>Orders shipped</small></article>
+          </div>
+
+          <section class="seller-section">
+            <div class="seller-section-head">
+              <h2>Seller Onboarding</h2>
+              <span>KYC, GST, PAN, bank, and documents</span>
+            </div>
+            <div class="onboarding-grid">
+              @for (task of sellerOnboarding; track task.title) {
+                <article [class.action-needed]="task.status === 'Action needed'" [class.verified]="task.status === 'Verified'">
+                  <b>{{ task.title }}</b>
+                  <span>{{ task.status }}</span>
+                </article>
+              }
+            </div>
+          </section>
+
+          <section class="seller-section">
+            <div class="seller-section-head">
+              <h2>Dashboard Modules</h2>
+              <span>Mock actions now, API-ready later</span>
+            </div>
+            <div class="module-grid">
+              @for (module of sellerModules; track module.title) {
+                <article>
+                  <h3>{{ module.title }}</h3>
+                  @for (item of module.items; track item) {
+                    <p>{{ item }}</p>
+                  }
+                </article>
+              }
+            </div>
+          </section>
+
+          <section class="seller-section">
+            <div class="seller-section-head">
+              <h2>Product Dashboard</h2>
+              <span>List products, stock, orders, and approval status</span>
+            </div>
+            <form class="seller-product-form" (submit)="$event.preventDefault(); addSellerProduct()">
+              <label>
+                Product Name
+                <input name="newProductName" [(ngModel)]="newProductName" placeholder="Cotton kurti set" />
+              </label>
+              <label>
+                Category
+                <input name="newProductCategory" [(ngModel)]="newProductCategory" placeholder="Kurtis" />
+              </label>
+              <label>
+                Price
+                <input name="newProductPrice" [(ngModel)]="newProductPrice" placeholder="499" />
+              </label>
+              <label>
+                Stock
+                <input name="newProductStock" type="number" [(ngModel)]="newProductStock" min="0" />
+              </label>
+              <label>
+                Image URL
+                <input name="newProductImage" [(ngModel)]="newProductImage" placeholder="Optional image link" />
+              </label>
+              <label>
+                Variants
+                <input name="newProductVariants" [(ngModel)]="newProductVariants" placeholder="S, M, L, XL" />
+              </label>
+              <label>
+                Video URLs
+                <input name="newProductVideos" [(ngModel)]="newProductVideos" placeholder="Optional links, comma separated" />
+              </label>
+              <button type="submit">Save Product</button>
+              @if (productFormError) {
+                <small>{{ productFormError }}</small>
+              }
+            </form>
+            <div class="bulk-upload-box">
+              <label>
+                Bulk Product Upload
+                <textarea name="bulkProductText" [(ngModel)]="bulkProductText" placeholder="One product per line: Name, Price, Stock"></textarea>
+              </label>
+              <button type="button" (click)="addBulkProducts()">Upload Bulk Products</button>
+            </div>
+            <div class="seller-products-table">
+              <div class="seller-product-row table-head">
+                <span>Product</span>
+                <span>SKU</span>
+                <span>Price</span>
+                <span>Stock</span>
+                <span>Orders</span>
+                <span>Status</span>
+                <span>Actions</span>
+              </div>
+              @for (product of sellerProducts; track product.sku) {
+                <article class="seller-product-row">
+                  <span class="seller-product-name">
+                    <img [src]="product.image" [alt]="product.name" />
+                    <span>
+                      {{ product.name }}
+                      <small>{{ product.category }} · {{ product.variants.join(', ') || 'No variants' }}</small>
+                    </span>
+                  </span>
+                  <span>{{ product.sku }}</span>
+                  <span>{{ product.price }}</span>
+                  <span [class.low-stock]="product.stock <= 10">{{ product.stock }}</span>
+                  <span>{{ product.orders }}</span>
+                  <span class="approval-pill">{{ product.approval }}</span>
+                  <span class="seller-row-actions">
+                    <button type="button" (click)="changeProductStock(product.sku, 1)">+ Stock</button>
+                    <button type="button" (click)="changeProductStock(product.sku, -1)">- Stock</button>
+                    <button type="button" (click)="setProductApproval(product.sku, 'Approved')">Approve</button>
+                    <button type="button" (click)="setProductApproval(product.sku, 'Rejected')">Reject</button>
+                  </span>
+                </article>
+              }
+            </div>
+          </section>
+
+          <section class="seller-section">
+            <div class="seller-section-head">
+              <h2>Inventory Dashboard</h2>
+              <span>Stock tracking, alerts, and warehouse management</span>
+            </div>
+            <form class="warehouse-form" (submit)="$event.preventDefault(); addWarehouse()">
+              <label>
+                Warehouse Name
+                <input name="warehouseName" [(ngModel)]="warehouseName" placeholder="Mumbai FC" />
+              </label>
+              <label>
+                Location
+                <input name="warehouseLocation" [(ngModel)]="warehouseLocation" placeholder="Mumbai, Maharashtra" />
+              </label>
+              <button type="submit">Add Warehouse</button>
+              @if (warehouseFormError) {
+                <small>{{ warehouseFormError }}</small>
+              }
+            </form>
+            <div class="warehouse-grid">
+              @for (warehouse of sellerWarehouses; track warehouse.id) {
+                <article>
+                  <b>{{ warehouse.name }}</b>
+                  <span>{{ warehouse.location }}</span>
+                </article>
+              }
+            </div>
+          </section>
+
+          <section class="seller-section">
+            <div class="seller-section-head">
+              <h2>Order Dashboard</h2>
+              <span>View, accept, reject, dispatch, and print labels</span>
+            </div>
+            <div class="seller-orders-table">
+              <div class="seller-order-row table-head">
+                <span>Order</span>
+                <span>Product</span>
+                <span>Customer</span>
+                <span>Amount</span>
+                <span>Status</span>
+                <span>Label</span>
+                <span>Actions</span>
+              </div>
+              @for (order of sellerOrders; track order.id) {
+                <article class="seller-order-row">
+                  <span>{{ order.id }}</span>
+                  <span>{{ order.productName }} × {{ order.quantity }}</span>
+                  <span>{{ order.customer }}</span>
+                  <span>Rs {{ order.amount }}</span>
+                  <span>{{ order.status }}</span>
+                  <span>{{ order.labelPrinted ? 'Printed' : 'Not Printed' }}</span>
+                  <span class="seller-row-actions">
+                    <button type="button" (click)="updateOrderStatus(order.id, 'Accepted')">Accept</button>
+                    <button type="button" (click)="updateOrderStatus(order.id, 'Rejected')">Reject</button>
+                    <button type="button" (click)="updateOrderStatus(order.id, 'Dispatched')">Dispatch</button>
+                    <button type="button" (click)="printShippingLabel(order.id)">Print Label</button>
+                  </span>
+                </article>
+              }
+            </div>
+          </section>
+
+          <section class="seller-section">
+            <div class="seller-section-head">
+              <h2>Financials</h2>
+              <span>Earnings, settlements, commission, and tax reports</span>
+            </div>
+            <div class="financial-grid">
+              <article><span>Earnings Report</span><b>Rs {{ acceptedOrderAmount }}</b></article>
+              <article><span>Settlement Report</span><b>Rs {{ settlementAmount }}</b></article>
+              <article><span>Commission Report</span><b>Rs {{ commissionAmount }}</b></article>
+              <article><span>Tax Report</span><b>Rs {{ taxAmount }}</b></article>
+            </div>
+          </section>
+        </section>
+      </section>
+    } @else {
+      <section class="seller-login-panel">
+        <div>
+          <p>Start selling on Meesho</p>
+          <h1>Register as a seller, then login to manage dashboard and products</h1>
+          <div class="seller-auth-tabs">
+            <button type="button" [class.active]="sellerAuthMode === 'register'" (click)="setSellerAuthMode('register')">Register Seller</button>
+            <button type="button" [class.active]="sellerAuthMode === 'login'" (click)="setSellerAuthMode('login')">Login Seller</button>
+          </div>
+        </div>
+        <form class="seller-auth-form" (submit)="$event.preventDefault(); sellerAuthMode === 'register' ? sellerRegister() : sellerLogin()">
+          @if (sellerAuthMode === 'register') {
+            <label>
+              Owner Name
+              <input name="sellerOwnerName" [(ngModel)]="sellerOwnerName" placeholder="Seller owner name" />
+            </label>
+            <label>
+              Shop Name
+              <input name="sellerShopName" [(ngModel)]="sellerShopName" placeholder="Your shop name" />
+            </label>
+          }
+          <label>
+            Seller Email
+            <input name="sellerEmail" [(ngModel)]="sellerEmail" placeholder="seller@store.com" />
+          </label>
+          <label>
+            Password
+            <input name="sellerPassword" type="password" [(ngModel)]="sellerPassword" placeholder="Create or enter password" />
+          </label>
+          @if (sellerAuthMode === 'register') {
+            <label>
+              Phone
+              <input name="sellerPhone" [(ngModel)]="sellerPhone" placeholder="9876543210" />
+            </label>
+            <label>
+              GST Number
+              <input name="sellerGstNumber" [(ngModel)]="sellerGstNumber" placeholder="Optional for now" />
+            </label>
+            <label>
+              PAN Number
+              <input name="sellerPanNumber" [(ngModel)]="sellerPanNumber" placeholder="Optional for now" />
+            </label>
+            <label>
+              Bank Account
+              <input name="sellerBankAccount" [(ngModel)]="sellerBankAccount" placeholder="Optional for now" />
+            </label>
+            <label class="seller-wide-field">
+              Business Address
+              <input name="sellerAddress" [(ngModel)]="sellerAddress" placeholder="Pickup or business address" />
+            </label>
+            <label class="seller-document-check">
+              <input name="sellerDocumentsUploaded" type="checkbox" [(ngModel)]="sellerDocumentsUploaded" />
+              Documents uploaded
+            </label>
+          }
+          <button type="submit">
+            @if (sellerAuthMode === 'register') {
+              Register Seller
+            } @else {
+              Login as Seller
+            }
+          </button>
+          @if (sellerLoginError) {
+            <small>{{ sellerLoginError }}</small>
+          }
+        </form>
+      </section>
+    }
+
     <section class="hero-sale">
       <div class="sale-left">
         <div class="sunburst">FIRST SUNDAY<br />MAHA SALE</div>
