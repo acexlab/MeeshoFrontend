@@ -1,0 +1,174 @@
+<div class="dashboard-page">
+  <!-- Title section -->
+  <div class="page-header">
+    <div>
+      <h1>Store Overview</h1>
+      <p>Welcome back, {{ auth.currentSeller()?.ownerName }}! Here is what's happening at <strong>{{ auth.currentSeller()?.shopName }}</strong> today.</p>
+    </div>
+    <button class="primary-btn" routerLink="/seller/products/create">+ List New Product</button>
+  </div>
+
+  <!-- Stats Grid -->
+  <section class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon purple">📦</div>
+      <div class="stat-info">
+        <span>Total Products</span>
+        <h3>{{ totalProducts }}</h3>
+        <small>{{ activeProducts }} Active in Shop</small>
+      </div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="stat-icon red">⚠️</div>
+      <div class="stat-info">
+        <span>Out of Stock</span>
+        <h3 [class.danger]="outOfStockProducts > 0">{{ outOfStockProducts }}</h3>
+        <small>Needs replenishment</small>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon blue">🛒</div>
+      <div class="stat-info">
+        <span>Today's Orders</span>
+        <h3>{{ todayOrders }}</h3>
+        <small>{{ pendingOrders }} pending dispatch</small>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon green">💰</div>
+      <div class="stat-info">
+        <span>Total Revenue</span>
+        <h3>Rs {{ revenue | number }}</h3>
+        <small>Gross marketplace sales</small>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon gold">⚖️</div>
+      <div class="stat-info">
+        <span>Settlement Balance</span>
+        <h3>Rs {{ settlementBalance | number }}</h3>
+        <small>After commissions & taxes</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- Split Panel for Charts -->
+  <section class="charts-section">
+    <div class="chart-card">
+      <div class="card-header">
+        <h3>Revenue Trend (6 Months)</h3>
+        <span class="legend">Rs {{ revenue | number }} Total</span>
+      </div>
+      <div class="svg-chart-container">
+        <!-- SVG Line chart -->
+        <svg viewBox="0 0 500 120" class="svg-line-chart">
+          <defs>
+            <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#a7198d" stop-opacity="0.2"/>
+              <stop offset="100%" stop-color="#a7198d" stop-opacity="0.0"/>
+            </linearGradient>
+          </defs>
+          <path [attr.d]="'M 10,110 L ' + revenueTrendPoints + ' L 490,110 Z'" fill="url(#revGrad)"/>
+          <polyline fill="none" stroke="#a7198d" stroke-width="3" [attr.points]="revenueTrendPoints" />
+          <!-- X Axis dots -->
+          <circle cx="10" cy="110" r="4" fill="#a7198d" />
+          <circle cx="106" cy="110" r="4" fill="#a7198d" />
+          <circle cx="202" cy="110" r="4" fill="#a7198d" />
+          <circle cx="298" cy="110" r="4" fill="#a7198d" />
+          <circle cx="394" cy="110" r="4" fill="#a7198d" />
+          <circle cx="490" cy="110" r="4" fill="#a7198d" />
+        </svg>
+      </div>
+      <div class="chart-labels">
+        <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="card-header">
+        <h3>Order Volume</h3>
+        <span class="legend">{{ myOrders.length }} Orders</span>
+      </div>
+      <div class="svg-chart-container">
+        <svg viewBox="0 0 500 120" class="svg-line-chart">
+          <defs>
+            <linearGradient id="orderGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#5d0f50" stop-opacity="0.2"/>
+              <stop offset="100%" stop-color="#5d0f50" stop-opacity="0.0"/>
+            </linearGradient>
+          </defs>
+          <path [attr.d]="'M 10,110 L ' + orderTrendPoints + ' L 490,110 Z'" fill="url(#orderGrad)"/>
+          <polyline fill="none" stroke="#5d0f50" stroke-width="3" [attr.points]="orderTrendPoints" />
+          <circle cx="10" cy="110" r="4" fill="#5d0f50" />
+          <circle cx="490" cy="110" r="4" fill="#5d0f50" />
+        </svg>
+      </div>
+      <div class="chart-labels">
+        <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom Section: Onboarding & Top Products -->
+  <section class="split-bottom">
+    <!-- Onboarding Guide -->
+    <div class="panel-card onboarding-panel">
+      <div class="card-header">
+        <h3>Supplier Onboarding Status</h3>
+        <span>KYC & Setup Checklist</span>
+      </div>
+      <div class="onboarding-list">
+        @for (task of onboardingTasks; track task.id) {
+          <div class="onboard-item" [class.done]="task.status === 'Completed'">
+            <div class="checkbox">
+              {{ task.status === 'Completed' ? '✓' : '○' }}
+            </div>
+            <div class="task-info">
+              <h4>{{ task.title }}</h4>
+              <p>{{ task.detail }}</p>
+            </div>
+            <span class="status-pill" [class.success]="task.status === 'Completed'" [class.warning]="task.status !== 'Completed'">
+              {{ task.status }}
+            </span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Top Selling Products -->
+    <div class="panel-card top-products-panel">
+      <div class="card-header">
+        <h3>Top Selling Products</h3>
+        <a routerLink="/seller/products">Manage Catalog</a>
+      </div>
+      <div class="table-wrapper">
+        @if (topProducts.length === 0) {
+          <p class="empty-text">No product sales recorded yet.</p>
+        } @else {
+          <table class="dashboard-table">
+            <thead>
+              <tr>
+                <th>Product Name</th>
+                <th style="text-align: right;">Units Sold</th>
+                <th style="text-align: right;">Revenue</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (prod of topProducts; track prod.name) {
+                <tr>
+                  <td class="bold-text">{{ prod.name }}</td>
+                  <td style="text-align: right;">{{ prod.sales }}</td>
+                  <td style="text-align: right;" class="success-text">Rs {{ prod.revenue | number }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </div>
+  </section>
+</div>

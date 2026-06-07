@@ -1,0 +1,250 @@
+.products-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.page-header h1 {
+  margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 800;
+  color: #1f2435;
+}
+
+.page-header p {
+  margin: 0;
+  font-size: 14px;
+  color: #5d5970;
+}
+
+.outline-btn {
+  height: 40px;
+  border: 1px solid #cfcadd;
+  border-radius: 6px;
+  background-color: #fff;
+  color: #5d5970;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 0 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.outline-btn:hover {
+  border-color: #a7198d;
+  color: #a7198d;
+}
+
+/* FILTERS CARD */
+.filters-card {
+  background-color: #fff;
+  border: 1px solid #e1dfeb;
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.01);
+}
+
+.search-box {
+  flex: 1;
+  max-width: 400px;
+}
+
+.search-box input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #cfcadd;
+  border-radius: 6px;
+  font-size: 14px;
+  outline: 0;
+}
+
+.search-box input:focus {
+  border-color: #a7198d;
+}
+
+.filter-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.filter-actions select {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #cfcadd;
+  border-radius: 6px;
+  font-size: 14px;
+  background-color: #fff;
+  outline: 0;
+  cursor: pointer;
+}
+
+.filter-actions select:focus {
+  border-color: #a7198d;
+}
+
+/* TABLE CARD */
+.table-card {
+  background-color: #fff;
+  border: 1px solid #e1dfeb;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.01);
+}
+
+.products-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.products-table th, .products-table td {
+  padding: 16px;
+  font-size: 14px;
+  border-bottom: 1px solid #e1dfeb;
+}
+
+.products-table th {
+  background-color: #faf9fc;
+  font-weight: 700;
+  color: #6f6b82;
+}
+
+.product-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.product-cell img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #e1dfeb;
+}
+
+.product-cell h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f2435;
+}
+
+.product-cell small {
+  font-size: 12px;
+  color: #6f6b82;
+}
+
+.price-val {
+  color: #1f2435;
+}
+
+.original-val {
+  text-decoration: line-through;
+  color: #9c97b0;
+  font-size: 12px;
+  margin-left: 6px;
+}
+
+.out-of-stock {
+  color: #b42318;
+  font-weight: 700;
+}
+
+.low-stock {
+  color: #b27b00;
+  font-weight: 700;
+}
+
+/* STATUS BADGES */
+.status-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 99px;
+  text-transform: uppercase;
+}
+
+.status-badge.approved { background-color: #ecfdf3; color: #067647; }
+.status-badge.pending { background-color: #eff8ff; color: #175cd3; }
+.status-badge.draft { background-color: #f2f4f7; color: #344054; }
+.status-badge.rejected { background-color: #fef3f2; color: #b42318; }
+
+/* ACTIONS CELL */
+.actions-cell {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.action-btn {
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+  color: #6f6b82;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.action-btn:hover {
+  background-color: #f3f2f8;
+  color: #1f2435;
+}
+
+.action-btn.text-purple {
+  color: #a7198d;
+}
+
+.action-btn.text-purple:hover {
+  background-color: #fae9f6;
+  color: #8c1275;
+}
+
+.action-btn.text-red {
+  color: #b42318;
+}
+
+.action-btn.text-red:hover {
+  background-color: #fee4e2;
+  color: #901710;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 64px 24px;
+}
+
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+
+.empty-state h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.empty-state p {
+  color: #6f6b82;
+  margin: 0 0 20px;
+  font-size: 14px;
+}

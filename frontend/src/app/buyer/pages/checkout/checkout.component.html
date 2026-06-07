@@ -1,0 +1,96 @@
+<section class="checkout-layout-custom" style="max-width: 1100px; margin: 0 auto; padding: 32px;">
+  <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 24px; text-align: left;">
+    <section>
+      <h2>Billing & Delivery Details</h2>
+      <div style="background: white; border: 1px solid var(--border-light); padding: 22px; border-radius: 8px; display: flex; flex-direction: column; gap: 16px;">
+        @if (auth.isAuthenticated() && buyerService.addresses.length > 0) {
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <strong>Select Delivery Location:</strong>
+            @for (addr of buyerService.addresses; track addr.id) {
+              <div (click)="buyerService.selectAddress(addr)" [style.border-color]="buyerService.selectedAddress?.id === addr.id ? 'var(--meesho-pink)' : 'var(--border-light)'" [style.background]="buyerService.selectedAddress?.id === addr.id ? 'var(--meesho-light-pink)' : 'transparent'" style="border: 1px solid; border-radius: 8px; padding: 12px; cursor: pointer; transition: all 0.2s;">
+                <strong>{{ addr.name }} @if (addr.isDefault) { <span style="background: var(--meesho-light-pink); color: var(--meesho-pink); font-size: 9px; padding: 2px 4px; border-radius: 4px; margin-left: 6px;">DEFAULT</span> }</strong>
+                <div style="font-size: 13px; color: var(--text-dark); margin-top: 4px;">{{ addr.street }}, {{ addr.city }}, {{ addr.state }} - {{ addr.pincode }}</div>
+              </div>
+            }
+            <button type="button" (click)="buyerService.showAddressForm = !buyerService.showAddressForm" style="align-self: flex-start; border: none; background: transparent; color: var(--meesho-pink); font-weight: bold; cursor: pointer; font-size: 13px; padding: 4px 0;">+ Add Another Delivery Address</button>
+          </div>
+        } @else if (auth.isAuthenticated() && buyerService.addresses.length === 0) {
+          <p>No saved delivery addresses. Please add a location below.</p>
+          <button type="button" (click)="buyerService.showAddressForm = true" style="align-self: flex-start; background: var(--meesho-pink); color: white; border: none; border-radius: 4px; padding: 6px 12px; font-weight: bold; cursor: pointer;">Add Address</button>
+        } @else {
+          <!-- Guest Checkout / Default forms -->
+          <label style="display: flex; flex-direction: column; gap: 4px;">
+            Full Name
+            <input type="text" value="Ananya Sharma" style="height: 40px; padding: 8px; border: 1px solid #ccc; border-radius: 4px;" />
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px;">
+            Shipping Address
+            <textarea style="padding: 8px; border: 1px solid #ccc; border-radius: 4px; min-height: 60px;">Flat 402, Royal Gardens, Sector 5, Bangalore - 560037</textarea>
+          </label>
+        }
+
+        <!-- Address Form (Checkout) -->
+        @if (buyerService.showAddressForm && auth.isAuthenticated()) {
+          <div style="border-top: 1px dashed var(--border-light); padding-top: 16px; display: flex; flex-direction: column; gap: 12px;">
+            <h4>New Shipping Address</h4>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <input type="text" placeholder="Name" [(ngModel)]="buyerService.newAddress.name" style="height: 36px; padding: 6px; border: 1px solid var(--border-light); border-radius: 4px;" />
+              <input type="text" placeholder="Phone" [(ngModel)]="buyerService.newAddress.phone" style="height: 36px; padding: 6px; border: 1px solid var(--border-light); border-radius: 4px;" />
+            </div>
+            <input type="text" placeholder="Street Address" [(ngModel)]="buyerService.newAddress.street" style="height: 36px; padding: 6px; border: 1px solid var(--border-light); border-radius: 4px;" />
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+              <input type="text" placeholder="City" [(ngModel)]="buyerService.newAddress.city" style="height: 36px; padding: 6px; border: 1px solid var(--border-light); border-radius: 4px;" />
+              <input type="text" placeholder="State" [(ngModel)]="buyerService.newAddress.state" style="height: 36px; padding: 6px; border: 1px solid var(--border-light); border-radius: 4px;" />
+              <input type="text" placeholder="Pincode" [(ngModel)]="buyerService.newAddress.pincode" style="height: 36px; padding: 6px; border: 1px solid var(--border-light); border-radius: 4px;" />
+            </div>
+            <button type="button" (click)="buyerService.addAddress()" style="background: var(--meesho-purple); color: white; border: none; height: 38px; border-radius: 6px; font-weight: bold; cursor: pointer;">Save & Select Address</button>
+          </div>
+        }
+
+        <label style="display: flex; flex-direction: column; gap: 4px; border-top: 1px solid #f3f2f8; padding-top: 16px; margin-top: 8px;">
+          Payment Method
+          <select style="height: 40px; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+            <option>Cash on Delivery (COD)</option>
+            <option>UPI / Net Banking</option>
+            <option>Credit / Debit Card</option>
+          </select>
+        </label>
+      </div>
+    </section>
+    
+    <aside class="price-details">
+      <h2>Price Details</h2>
+      <p><span>Subtotal</span><b>Rs {{ buyerService.cartTotalOriginal }}</b></p>
+      <p><span>Discounts</span><b>- Rs {{ buyerService.cartTotalDiscount }}</b></p>
+      @if (buyerService.appliedCoupon) {
+        <p style="color: var(--success-color);">
+          <span>Promo Code ({{ buyerService.appliedCoupon.code }})</span>
+          <b>- Rs {{ buyerService.couponDiscount }}</b>
+        </p>
+      }
+      <hr />
+      <h3><span>Order Total</span><b>Rs {{ buyerService.cartTotalAmount - buyerService.couponDiscount }}</b></h3>
+      
+      <!-- Promo Code Form -->
+      <div style="margin: 20px 0; border: 1px dashed var(--border-light); border-radius: 8px; padding: 14px; background: #faf9fc; text-align: left;">
+        <h4 style="margin: 0 0 8px; font-size: 13px;">Apply Coupon Code</h4>
+        @if (buyerService.appliedCoupon) {
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-weight: bold; color: var(--success-color);">{{ buyerService.appliedCoupon.code }} applied!</span>
+            <button type="button" (click)="buyerService.removePromoCode()" style="border: none; background: transparent; color: var(--danger-color); cursor: pointer; font-size: 12px; font-weight: bold; padding: 0;">Remove</button>
+          </div>
+        } @else {
+          <div style="display: flex; gap: 8px;">
+            <input type="text" [(ngModel)]="buyerService.couponCode" placeholder="Enter code (e.g. FLAT100)" style="flex: 1; height: 34px; padding: 6px; border: 1px solid var(--border-light); border-radius: 4px; text-transform: uppercase;" />
+            <button type="button" (click)="buyerService.applyPromoCode()" style="background: var(--meesho-pink); color: white; border: none; padding: 0 12px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px;">Apply</button>
+          </div>
+          @if (buyerService.couponError) {
+            <span style="color: var(--danger-color); font-size: 12px; display: block; margin-top: 6px;">{{ buyerService.couponError }}</span>
+          }
+        }
+      </div>
+      
+      <button (click)="buyerService.checkout()" style="width: 100%; height: 44px; background: var(--meesho-pink); color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; cursor: pointer; transition: background 0.2s;">Place Order</button>
+    </aside>
+  </div>
+</section>

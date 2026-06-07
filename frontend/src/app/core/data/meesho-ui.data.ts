@@ -25,6 +25,14 @@ export const navItems = [
   'Bags & Footwear',
   'Electronics',
   'Watches',
+  'Grocery',
+  'Sports & Fitness',
+  'Pet Supplies',
+  'Books & Stationery',
+  'Automotive',
+  'Furniture',
+  'Appliances',
+  'Festive Store',
 ];
 
 export const popularMenu: MenuColumn[] = [

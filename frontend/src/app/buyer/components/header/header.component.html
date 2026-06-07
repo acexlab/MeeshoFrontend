@@ -1,0 +1,90 @@
+<header class="meesho-header">
+  <div class="top-row">
+    <div class="logo" style="cursor: pointer;" routerLink="/">meesho</div>
+    <div class="search-wrapper" style="position: relative; flex: 1; max-width: 400px; display: flex;" (mouseleave)="buyerService.searchFocused = false">
+      <label class="search" style="width: 100%;">
+        <span class="search-icon">⌕</span>
+        <input placeholder="Try Saree, Kurti or Search by Product Code" 
+               [(ngModel)]="buyerService.searchQuery" 
+               (focus)="buyerService.searchFocused = true"
+               (keyup.enter)="buyerService.triggerSearch(buyerService.searchQuery)" />
+      </label>
+      
+      @if (buyerService.searchFocused && (buyerService.recentSearches.length > 0 || buyerService.searchSuggestions.length > 0)) {
+        <div class="search-dropdown-popup" style="position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #d7d2e4; border-radius: 8px; box-shadow: var(--shadow-lg); z-index: 100; margin-top: 4px; padding: 12px; text-align: left;">
+          @if (buyerService.searchSuggestions.length > 0) {
+            <div class="suggestion-section">
+              <h4 style="margin: 0 0 8px; font-size: 11px; color: var(--text-grey); text-transform: uppercase; letter-spacing: 0.5px;">Suggestions</h4>
+              @for (sug of buyerService.searchSuggestions; track sug) {
+                <div class="dropdown-item" (click)="buyerService.triggerSearch(sug)" style="padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 13px; color: var(--text-dark); transition: background 0.2s;">🔎 {{ sug }}</div>
+              }
+            </div>
+          }
+          @if (buyerService.recentSearches.length > 0) {
+            <div class="history-section" [style.margin-top]="buyerService.searchSuggestions.length > 0 ? '12px' : '0'" [style.border-top]="buyerService.searchSuggestions.length > 0 ? '1px solid #f3f2f8' : 'none'" [style.padding-top]="buyerService.searchSuggestions.length > 0 ? '8px' : '0'">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <h4 style="margin: 0; font-size: 11px; color: var(--text-grey); text-transform: uppercase; letter-spacing: 0.5px;">Recent Searches</h4>
+                <button type="button" (click)="buyerService.clearRecentSearches()" style="border: none; background: transparent; color: var(--meesho-pink); font-size: 11px; cursor: pointer; font-weight: bold; padding: 0;">Clear All</button>
+              </div>
+              @for (hist of buyerService.recentSearches; track hist) {
+                <div class="dropdown-item" (click)="buyerService.triggerSearch(hist)" style="padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 13px; color: var(--text-dark); display: flex; justify-content: space-between; transition: background 0.2s;">
+                  <span>🕒 {{ hist }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+    <nav class="header-links">
+      <button class="header-text-action supplier-link" type="button" (click)="buyerService.goToSeller()">
+        @if (auth.isSeller()) {
+          Seller Dashboard
+        } @else {
+          Become a Supplier
+        }
+      </button>
+      @if (auth.isAdmin()) {
+        <button class="header-text-action supplier-link" type="button" (click)="buyerService.goToAdmin()" style="color: #a7198d; font-weight: bold;">
+          Admin Panel
+        </button>
+      }
+      <div class="account-area" (mouseleave)="buyerService.closeProfilePanel()">
+        <button class="profile-trigger" type="button" [class.active]="buyerService.profilePanelOpen"
+          (click)="buyerService.toggleProfilePanel()">
+          <span class="profile-icon">♙</span>
+          <b>{{ auth.isAuthenticated() ? 'Profile' : 'Login' }}</b>
+        </button>
+
+        @if (buyerService.profilePanelOpen) {
+        <section class="profile-menu">
+          @if (auth.isAuthenticated()) {
+            <p>User Profile</p>
+            <h3 style="cursor: pointer;" routerLink="/profile" (click)="buyerService.profilePanelOpen = false">{{ auth.currentUser()?.name }}</h3>
+            <span>Role: {{ auth.currentUser()?.role }}</span>
+            <span>{{ auth.currentUser()?.email }}</span>
+            <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 14px;">
+              <button type="button" routerLink="/profile" (click)="buyerService.profilePanelOpen = false" style="background: var(--meesho-purple); margin: 0; width: 100%; border: none; height: 32px; border-radius: 4px; color: white; cursor: pointer;">My Dashboard</button>
+              @if (auth.isAdmin()) {
+                <button type="button" (click)="buyerService.goToAdmin()" style="background: #5d0f50; margin: 0; width: 100%; border: none; height: 32px; border-radius: 4px; color: white; cursor: pointer;">Admin Dashboard</button>
+              }
+              @if (auth.isSeller()) {
+                <button type="button" (click)="buyerService.goToSeller()" style="background: #a7198d; margin: 0; width: 100%; border: none; height: 32px; border-radius: 4px; color: white; cursor: pointer;">Seller Dashboard</button>
+              }
+              <button type="button" (click)="buyerService.buyerLogout()" style="background: #666; margin: 0; width: 100%; border: none; height: 32px; border-radius: 4px; color: white; cursor: pointer;">Logout</button>
+            </div>
+          } @else {
+            <p>Welcome to Meesho</p>
+            <span>Sign in to manage shopping</span>
+            <button type="button" routerLink="/auth" (click)="buyerService.profilePanelOpen = false" style="width: 100%; border: none; height: 32px; border-radius: 4px; color: white; background: var(--meesho-pink); cursor: pointer;">Sign Up / Login</button>
+          }
+        </section>
+        }
+      </div>
+      <span class="cart-btn" routerLink="/cart" style="cursor: pointer;">
+        <span class="cart-icon">🛒</span>
+        <b>Cart ({{ buyerService.cartItems.length }})</b>
+      </span>
+    </nav>
+  </div>
+</header>

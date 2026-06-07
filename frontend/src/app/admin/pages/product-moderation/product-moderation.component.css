@@ -1,0 +1,25 @@
+@import '../../../seller/pages/products/products.component.css';
+
+.badge-label {
+  background-color: #fae9f6;
+  color: #a7198d;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-left: 6px;
+  text-transform: uppercase;
+}
+
+.status-badge.inactive {
+  background-color: #f2f4f7;
+  color: #667085;
+}
+
+.action-btn.text-green {
+  color: #067647;
+}
+
+.action-btn.text-green:hover {
+  background-color: #ecfdf3;
+}

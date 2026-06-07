@@ -1,0 +1,104 @@
+<div class="profile-page">
+  <div class="page-header">
+    <div>
+      <h1>Store Settings</h1>
+      <p>Configure GST numbers, register warehouse pickup addresses, and update bank payouts details.</p>
+    </div>
+    <button class="outline-btn" routerLink="/seller/dashboard">← Back to Dashboard</button>
+  </div>
+
+  <div class="profile-grid">
+    <!-- Left Column: Business settings form -->
+    <div class="profile-column">
+      <div class="settings-card">
+        <h3>Store Information</h3>
+        <form (submit)="$event.preventDefault(); saveProfile()">
+          <div class="form-group">
+            <label for="shopName">Shop Name</label>
+            <input type="text" id="shopName" name="shopName" [(ngModel)]="shopName" required />
+          </div>
+
+          <div class="form-group">
+            <label for="ownerName">Owner Name</label>
+            <input type="text" id="ownerName" name="ownerName" [(ngModel)]="ownerName" required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="email">Registered Email</label>
+              <input type="email" id="email" [value]="auth.currentUser()?.email" disabled class="disabled-input" />
+            </div>
+            
+            <div class="form-group">
+              <label for="phone">Contact Phone</label>
+              <input type="text" id="phone" name="phone" [(ngModel)]="phone" required />
+            </div>
+          </div>
+
+          <h3 style="margin-top: 24px;">GST & Financial Identity</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="gst">GSTIN Number</label>
+              <input type="text" id="gst" name="gstNumber" [(ngModel)]="gstNumber" placeholder="29AAAAA1111A1Z1" />
+            </div>
+            
+            <div class="form-group">
+              <label for="pan">PAN Number</label>
+              <input type="text" id="pan" name="panNumber" [(ngModel)]="panNumber" placeholder="ABCDE1234F" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="bank">Bank Settlement Account</label>
+            <input type="text" id="bank" name="bankAccount" [(ngModel)]="bankAccount" placeholder="Payout Account Number" />
+          </div>
+
+          <h3 style="margin-top: 24px;">Pickup Address</h3>
+          <div class="form-group">
+            <label for="address">Pickup / Business Address</label>
+            <textarea id="address" name="address" [(ngModel)]="address" placeholder="Specify full warehouse pickup address for Meesho Courier handovers" rows="3"></textarea>
+          </div>
+
+          <button type="submit" class="save-btn">Save Profile Settings</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right Column: Authentication / Security settings -->
+    <div class="profile-column">
+      <div class="settings-card">
+        <h3>Change Account Password</h3>
+        <form (submit)="$event.preventDefault(); changePassword()">
+          <div class="form-group">
+            <label for="currPass">Current Password</label>
+            <input type="password" id="currPass" name="passwordCurrent" [(ngModel)]="passwordCurrent" placeholder="••••••••" required />
+          </div>
+          
+          <div class="form-group">
+            <label for="newPass">New Password</label>
+            <input type="password" id="newPass" name="passwordNew" [(ngModel)]="passwordNew" placeholder="••••••••" required />
+          </div>
+
+          @if (passwordError) {
+            <span class="error-msg">{{ passwordError }}</span>
+          }
+
+          <button type="submit" class="save-btn secondary">Update Password</button>
+        </form>
+      </div>
+
+      <div class="settings-card status-info-card">
+        <h3>Account Level Verification</h3>
+        <div class="verify-status">
+          <span class="status-label">Onboarding Verification:</span>
+          <strong [style.color]="auth.currentSeller()?.status === 'Approved' ? 'green' : 'orange'">
+            {{ auth.currentSeller()?.status }}
+          </strong>
+        </div>
+        <p class="verification-note">
+          Once your GSTIN and Bank account information are saved, your status will automatically transition to <strong>Approved</strong>, releasing restrictions on listing products.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>

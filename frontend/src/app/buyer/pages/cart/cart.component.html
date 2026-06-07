@@ -1,0 +1,57 @@
+<section class="empty-cart-screen">
+  @if (buyerService.cartItems.length === 0) {
+    <div class="empty-cart-box">
+      <div class="cart-illustration">🛒</div>
+      <h3>Your cart is empty</h3>
+      <p>Find some first-class products in our catalog</p>
+      <button routerLink="/" style="border: none; padding: 10px 20px; border-radius: 4px; font-weight: bold; background: var(--meesho-pink); color: white; cursor: pointer;">Start Shopping</button>
+    </div>
+  } @else {
+    <div style="max-width: 1000px; margin: 0 auto; padding: 32px;">
+      <h2>Shopping Cart ({{ buyerService.cartItems.length }} items)</h2>
+      <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-top: 24px; text-align: left;">
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          @for (item of buyerService.cartItems; track item.id) {
+            <div style="display: flex; gap: 16px; border: 1px solid #ddd; padding: 16px; border-radius: 8px; background: white;">
+              <img [src]="item.image" style="width: 80px; height: 80px; object-fit: cover; border-radius: 4px;" />
+              <div style="flex: 1;">
+                <h3 style="margin: 0; font-size: 16px;">{{ item.name }}</h3>
+                <p style="margin: 4px 0; color: #a7198d; font-weight: bold;">Rs {{ item.price }}</p>
+                <p style="margin: 4px 0; font-size: 12px; color: #666;">Supplier: {{ item.supplier }}</p>
+                <div style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
+                  <button type="button" (click)="item.quantity = item.quantity > 1 ? item.quantity - 1 : 1; buyerService.saveCart()" style="width: 24px; height: 24px; border: 1px solid #ccc; background: white; cursor: pointer;">-</button>
+                  <span>{{ item.quantity }}</span>
+                  <button type="button" (click)="item.quantity = item.quantity + 1; buyerService.saveCart()" style="width: 24px; height: 24px; border: 1px solid #ccc; background: white; cursor: pointer;">+</button>
+                  <button type="button" (click)="buyerService.removeFromCart(item.id)" style="margin-left: auto; border: none; background: transparent; color: red; cursor: pointer; font-size: 12px;">REMOVE</button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+        <div style="border: 1px solid #ddd; padding: 22px; border-radius: 8px; background: white; height: fit-content;">
+          <h3 style="margin-top: 0;">Summary</h3>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+            <span>Total Items</span>
+            <span>{{ buyerService.cartItems.length }}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+            <span>Original Price</span>
+            <span>Rs {{ buyerService.cartTotalOriginal }}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 12px; color: green;">
+            <span>Discounts (35% Off)</span>
+            <span>- Rs {{ buyerService.cartTotalDiscount }}</span>
+          </div>
+          <hr />
+          <div style="display: flex; justify-content: space-between; margin-bottom: 24px; font-weight: bold; font-size: 18px;">
+            <span>Order Total</span>
+            <span>Rs {{ buyerService.cartTotalAmount }}</span>
+          </div>
+          <button routerLink="/checkout" style="width: 100%; height: 44px; background: #a7198d; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;">
+            Proceed to Checkout
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</section>

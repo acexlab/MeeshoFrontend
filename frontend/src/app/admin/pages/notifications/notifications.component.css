@@ -1,0 +1,20 @@
+@import '../../../seller/pages/notifications/notifications.component.css';
+
+.outline-btn.text-purple {
+  border-color: #fae9f6;
+  color: #a7198d;
+}
+
+.outline-btn.text-purple:hover {
+  background-color: #fae9f6;
+  border-color: #a7198d;
+}
+
+.inbox-item.unread .title-row h4 {
+  color: #a7198d;
+}
+
+.icon-circle.approval {
+  background-color: #fae9f6;
+  color: #a7198d;
+}

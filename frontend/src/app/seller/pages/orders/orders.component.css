@@ -1,0 +1,55 @@
+@import '../products/products.component.css';
+
+.cust-info {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.addr-text {
+  font-size: 11px;
+  color: #6f6b82;
+  margin-top: 4px;
+  max-width: 200px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.items-summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.item-line-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.item-line-preview img {
+  width: 24px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid #e1dfeb;
+}
+
+.order-link-id {
+  color: #a7198d;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.order-link-id:hover {
+  text-decoration: underline;
+}
+
+.status-badge.confirmed { background-color: #f6f0fa; color: #7f1d1d; }
+.status-badge.packed { background-color: #fff6ed; color: #c2410c; }
+.status-badge.shipped { background-color: #f0fdf4; color: #16a34a; }
+.status-badge.delivered { background-color: #d1fae5; color: #065f46; }
+.status-badge.returned { background-color: #fef2f2; color: #991b1b; }

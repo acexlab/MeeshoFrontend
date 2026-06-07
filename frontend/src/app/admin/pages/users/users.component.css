@@ -1,0 +1,43 @@
+@import '../../../seller/pages/products/products.component.css';
+
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: #fae9f6;
+  color: #a7198d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.user-name-link {
+  color: #a7198d;
+  cursor: pointer;
+  text-decoration: none;
+  display: block;
+}
+
+.user-name-link:hover {
+  text-decoration: underline;
+}
+
+.status-badge.active-badge { background-color: #ecfdf3; color: #067647; }
+.status-badge.inactive-badge { background-color: #f2f4f7; color: #344054; }
+.status-badge.banned-badge { background-color: #fef2f2; color: #b42318; }
+
+.action-btn.text-green {
+  color: #067647;
+}
+
+.action-btn.text-green:hover {
+  background-color: #ecfdf3;
+}

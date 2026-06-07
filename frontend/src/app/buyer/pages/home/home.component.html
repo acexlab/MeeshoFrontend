@@ -1,0 +1,90 @@
+<section class="hero-sale">
+  <div class="sale-left">
+    <div class="sunburst" style="font-size: 48px; line-height: 1.1;">FIRST SUNDAY<br />MAHA SALE</div>
+    <div class="date-badge">EXCLUSIVE</div>
+  </div>
+  <div class="sale-center">
+    <p>Upto <strong>35% OFF</strong> on your 1st order</p>
+    <div class="qr" style="font-size: 72px;">▦</div>
+    <span>Scan QR Code</span>
+  </div>
+  <div class="sale-right">
+    <h1>Smart Shopping<br />Trusted by Millions</h1>
+    <button (click)="buyerService.triggerSearch('')">Shop Now</button>
+  </div>
+</section>
+
+<section class="promise-strip">
+  <span>↩ 7 Days Easy Return</span>
+  <span>💵 Cash on Delivery</span>
+  <span>🛍 Lowest Prices</span>
+</section>
+
+<section class="round-categories">
+  @for (category of buyerService.categories; track category[0]) {
+  <article style="cursor: pointer;" (click)="buyerService.triggerSearch(category[0])">
+    <img [src]="category[1]" [alt]="category[0]" />
+    <p>{{ category[0] }}</p>
+  </article>
+  }
+</section>
+
+<section class="gold-banner">
+  <div>
+    <p>Products you Love. Quality we Trust.</p>
+    <button (click)="buyerService.triggerSearch('')">Shop Now</button>
+  </div>
+  <div class="gold-cards">
+    <span style="cursor: pointer;" (click)="buyerService.triggerSearch('Sarees')">Sarees</span>
+    <span style="cursor: pointer;" (click)="buyerService.triggerSearch('Kurtis')">Kurtis</span>
+    <span style="cursor: pointer;" (click)="buyerService.triggerSearch('Jewellery')">Jewellery</span>
+  </div>
+</section>
+
+<section class="listing">
+  <h2>Products For You</h2>
+  <div class="listing-grid">
+    <aside class="filters">
+      <div class="sort-box">Sort by : <b>Relevance</b></div>
+      <div class="filter-card">
+        <h3>FILTERS</h3>
+        <small>{{ buyerService.products.length }} Products Found</small>
+        <div class="filter-open">
+          <h4>Category ˄</h4>
+          <p style="cursor: pointer;" (click)="buyerService.triggerSearch('')"><span></span>Show All</p>
+          <p style="cursor: pointer;" (click)="buyerService.triggerSearch('Kurtis')"><span></span>Kurtis</p>
+          <p style="cursor: pointer;" (click)="buyerService.triggerSearch('Sarees')"><span></span>Sarees</p>
+          <p style="cursor: pointer;" (click)="buyerService.triggerSearch('Jewellery')"><span></span>Jewellery</p>
+          <p style="cursor: pointer;" (click)="buyerService.triggerSearch('Home')"><span></span>Home</p>
+          <p style="cursor: pointer;" (click)="buyerService.triggerSearch('Beauty')"><span></span>Beauty</p>
+          <p style="cursor: pointer;" (click)="buyerService.triggerSearch('Footwear')"><span></span>Footwear</p>
+          <p style="cursor: pointer;" (click)="buyerService.triggerSearch('Kids')"><span></span>Kids</p>
+        </div>
+      </div>
+    </aside>
+
+    <section class="product-grid">
+      @if (buyerService.isLoading) {
+        @for (sk of [1, 2, 3, 4, 5, 6]; track sk) {
+          <div class="skeleton-card" style="border: 1px solid var(--border-light); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: white;">
+            <div class="skeleton-img" style="aspect-ratio: 1; background: #eee; border-radius: 8px; animation: pulse 1.5s infinite ease-in-out;"></div>
+            <div style="height: 14px; width: 85%; background: #eee; border-radius: 4px; animation: pulse 1.5s infinite ease-in-out; margin-top: 4px;"></div>
+            <div style="height: 18px; width: 45%; background: #eee; border-radius: 4px; animation: pulse 1.5s infinite ease-in-out;"></div>
+            <div style="height: 12px; width: 60%; background: #eee; border-radius: 4px; animation: pulse 1.5s infinite ease-in-out;"></div>
+          </div>
+        }
+      } @else {
+        @if (buyerService.products.length === 0) {
+          <div style="grid-column: 1 / -1; text-align: center; padding: 48px; color: var(--text-grey);">
+            <div style="font-size: 48px; margin-bottom: 12px;">🛍️</div>
+            <h3>No products found.</h3>
+            <p>Try exploring another category or check back later.</p>
+          </div>
+        }
+        @for (product of buyerService.products; track product.id) {
+          <app-product-card [product]="product"></app-product-card>
+        }
+      }
+    </section>
+  </div>
+</section>

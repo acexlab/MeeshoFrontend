@@ -1,0 +1,32 @@
+@import '../../../seller/components/seller-layout/seller-layout.component.css';
+
+.meesho-logo {
+  color: #a7198d;
+}
+
+.portal-badge {
+  background-color: #fae9f6;
+  color: #a7198d;
+}
+
+.nav-links a:hover {
+  color: #a7198d;
+}
+
+.nav-links a.active {
+  background-color: #fae9f6;
+  color: #a7198d;
+}
+
+.profile-btn:hover {
+  border-color: #a7198d;
+}
+
+.profile-dropdown .role-text {
+  color: #a7198d;
+}
+
+.profile-dropdown button:hover {
+  border-color: #a7198d;
+  color: #a7198d;
+}

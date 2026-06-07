@@ -1,0 +1,100 @@
+<div class="coupons-page">
+  <div class="page-header">
+    <div>
+      <h1>Coupon Policies Manager</h1>
+      <p>Configure platform discount policies, manage percentage/flat offers, and adjust minimum checkout requirements.</p>
+    </div>
+    <button class="outline-btn" routerLink="/admin/dashboard">← Back to Dashboard</button>
+  </div>
+
+  @if (errorMessage) {
+    <div class="error-banner">{{ errorMessage }}</div>
+  }
+
+  <div class="category-grid">
+    <!-- Left Column: Coupons List -->
+    <div class="category-column">
+      <div class="card-panel">
+        <h3>Platform Coupons</h3>
+        <table class="category-table">
+          <thead>
+            <tr>
+              <th>Offer Code</th>
+              <th>Type</th>
+              <th>Value</th>
+              <th>Min Cart Amount</th>
+              <th>Expiry Date</th>
+              <th>Status</th>
+              <th style="text-align: right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cp of coupons; track cp.code) {
+              <tr>
+                <td><code>{{ cp.code }}</code></td>
+                <td><strong>{{ cp.type }}</strong></td>
+                <td>
+                  {{ cp.type === 'Percentage' ? cp.value + '%' : 'Rs ' + cp.value }}
+                </td>
+                <td>Rs {{ cp.minOrderAmount | number }}</td>
+                <td>{{ cp.expiryDate | date:'mediumDate' }}</td>
+                <td>
+                  <span class="status-badge" [class.active-badge]="cp.active" [class.inactive-badge]="!cp.active">
+                    {{ cp.active ? 'Active' : 'Disabled' }}
+                  </span>
+                </td>
+                <td style="text-align: right;">
+                  <button class="action-btn text-purple" (click)="toggleActive(cp)">
+                    {{ cp.active ? 'Disable' : 'Enable' }}
+                  </button>
+                  <button class="action-btn text-red" (click)="deleteCoupon(cp.code)">Delete</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right Column: Add Coupon Form -->
+    <div class="category-column">
+      <div class="card-panel">
+        <h3>Register Coupon Policy</h3>
+        <form (submit)="$event.preventDefault(); saveCoupon()" class="category-form">
+          <div class="form-group">
+            <label for="code">Coupon Code *</label>
+            <input type="text" id="code" name="code" [(ngModel)]="code" placeholder="e.g. MEESHO50" required style="text-transform: uppercase;" />
+          </div>
+
+          <div class="form-group">
+            <label for="type">Discount Type</label>
+            <select id="type" name="type" [(ngModel)]="type">
+              <option value="Percentage">Percentage Discount</option>
+              <option value="Flat">Flat Cash Discount</option>
+              <option value="Free Shipping">Free Shipping Policy</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="value">Discount Value *</label>
+              <input type="number" id="value" name="value" [(ngModel)]="value" placeholder="e.g. 15" required min="0" />
+            </div>
+            
+            <div class="form-group">
+              <label for="minOrderAmount">Min Order Limit (INR)</label>
+              <input type="number" id="minOrderAmount" name="minOrderAmount" [(ngModel)]="minOrderAmount" placeholder="200" min="0" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="expiry">Expiry Date</label>
+            <input type="date" id="expiry" name="expiryDate" [(ngModel)]="expiryDate" required />
+          </div>
+
+          <button type="submit" class="save-btn">Register Policy</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

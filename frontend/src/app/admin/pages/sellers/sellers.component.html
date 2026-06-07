@@ -1,0 +1,105 @@
+<div class="sellers-page">
+  <div class="page-header">
+    <div>
+      <h1>Seller Directory</h1>
+      <p>Moderate marketplace merchant stores, review KYC documents, and approve supplier accounts.</p>
+    </div>
+    <button class="outline-btn" routerLink="/admin/dashboard">← Back to Dashboard</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-card">
+    <div class="search-box">
+      <input type="text" [(ngModel)]="searchQuery" placeholder="Search by shop name, owner name, or email..." />
+    </div>
+    <div class="filter-actions">
+      <select [(ngModel)]="statusFilter">
+        <option value="All">All Sellers</option>
+        <option value="Approved">Approved</option>
+        <option value="Pending">Pending KYC Approval</option>
+        <option value="Suspended">Suspended</option>
+        <option value="Rejected">Rejected</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Sellers Table -->
+  <div class="table-card">
+    @if (filteredSellers.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">🏢</div>
+        <h3>No sellers found</h3>
+        <p>There are no marketplace merchants matching your current filter.</p>
+      </div>
+    } @else {
+      <table class="sellers-table">
+        <thead>
+          <tr>
+            <th>Store / Owner</th>
+            <th>Email</th>
+            <th>GSTIN / PAN</th>
+            <th>KYC Documents</th>
+            <th>Status</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (sel of filteredSellers; track sel.id) {
+            <tr>
+              <td>
+                <div class="seller-cell">
+                  <span class="seller-avatar">🏢</span>
+                  <div>
+                    <strong class="seller-name-link" [routerLink]="['/admin/sellers', sel.id]">{{ sel.shopName }}</strong>
+                    <small>Owner: {{ sel.ownerName }}</small>
+                  </div>
+                </div>
+              </td>
+              <td>{{ sel.email }}</td>
+              <td>
+                <div style="font-size: 13px;">
+                  @if (sel.gstNumber) {
+                    <div>GST: <code>{{ sel.gstNumber }}</code></div>
+                  } @else {
+                    <span style="color: gray;">No GST</span>
+                  }
+                  @if (sel.panNumber) {
+                    <div>PAN: <code>{{ sel.panNumber }}</code></div>
+                  }
+                </div>
+              </td>
+              <td>
+                <span class="status-badge" [class.active-badge]="sel.documentsUploaded" [class.banned-badge]="!sel.documentsUploaded">
+                  {{ sel.documentsUploaded ? 'Uploaded (Complete)' : 'Pending Upload' }}
+                </span>
+              </td>
+              <td>
+                <span class="status-badge" [class.active-badge]="sel.status === 'Approved'"
+                      [class.pending-badge]="sel.status === 'Pending'"
+                      [class.banned-badge]="sel.status === 'Suspended' || sel.status === 'Rejected'">
+                  {{ sel.status }}
+                </span>
+              </td>
+              <td>
+                <div class="actions-cell">
+                  <button class="action-btn" [routerLink]="['/admin/sellers', sel.id]">View details</button>
+                  
+                  @if (sel.status === 'Pending') {
+                    <button class="action-btn text-green" (click)="changeStatus(sel, 'Approved')">Approve</button>
+                    <button class="action-btn text-red" (click)="changeStatus(sel, 'Rejected')">Reject</button>
+                  }
+                  @if (sel.status === 'Approved') {
+                    <button class="action-btn text-red" (click)="changeStatus(sel, 'Suspended')">Suspend</button>
+                  }
+                  @if (sel.status === 'Suspended') {
+                    <button class="action-btn text-green" (click)="changeStatus(sel, 'Approved')">Re-activate</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</div>

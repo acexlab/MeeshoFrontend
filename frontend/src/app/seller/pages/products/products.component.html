@@ -1,0 +1,106 @@
+<div class="products-page">
+  <div class="page-header">
+    <div>
+      <h1>Product Catalog</h1>
+      <p>Manage your marketplace listings, check approval statuses, and configure stock.</p>
+    </div>
+    <div style="display: flex; gap: 12px;">
+      <button class="outline-btn" routerLink="/seller/dashboard">← Back to Dashboard</button>
+      <button class="primary-btn" routerLink="/seller/products/create">+ Add Product</button>
+    </div>
+  </div>
+
+  <!-- Filters Row -->
+  <div class="filters-card">
+    <div class="search-box">
+      <input type="text" [(ngModel)]="searchQuery" placeholder="Search by product name, SKU..." />
+    </div>
+    <div class="filter-actions">
+      <select [(ngModel)]="statusFilter">
+        <option value="All">All Statuses</option>
+        <option value="Approved">Approved</option>
+        <option value="Pending Approval">Pending Approval</option>
+        <option value="Draft">Draft</option>
+        <option value="Rejected">Rejected</option>
+      </select>
+      <select [(ngModel)]="sortKey">
+        <option value="name">Sort by Name</option>
+        <option value="price-low">Price: Low to High</option>
+        <option value="price-high">Price: High to Low</option>
+        <option value="stock">Stock Level</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Products Table -->
+  <div class="table-card">
+    @if (filteredProducts.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">📦</div>
+        <h3>No products found</h3>
+        <p>Try clearing filters or add your first product listing.</p>
+        <button class="primary-btn" routerLink="/seller/products/create">Create Listing</button>
+      </div>
+    } @else {
+      <table class="products-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>SKU</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Stock</th>
+            <th>Status</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (prod of filteredProducts; track prod.id) {
+            <tr>
+              <td>
+                <div class="product-cell">
+                  <img [src]="prod.image" alt="" />
+                  <div>
+                    <h4>{{ prod.name }}</h4>
+                    <small>{{ prod.brand || 'No Brand' }}</small>
+                  </div>
+                </div>
+              </td>
+              <td><code>{{ prod.sku }}</code></td>
+              <td>{{ prod.category }}</td>
+              <td>
+                <b class="price-val">Rs {{ prod.price }}</b>
+                @if (prod.originalPrice > prod.price) {
+                  <span class="original-val">Rs {{ prod.originalPrice }}</span>
+                }
+              </td>
+              <td>
+                <span [class.out-of-stock]="(prod.stock || 0) === 0" [class.low-stock]="(prod.stock || 0) > 0 && (prod.stock || 0) < 10">
+                  {{ prod.stock || 0 }} units
+                </span>
+              </td>
+              <td>
+                <span class="status-badge" [class.approved]="prod.approvalStatus === 'Approved'"
+                      [class.pending]="prod.approvalStatus === 'Pending Approval'"
+                      [class.draft]="prod.approvalStatus === 'Draft'"
+                      [class.rejected]="prod.approvalStatus === 'Rejected'">
+                  {{ prod.approvalStatus }}
+                </span>
+              </td>
+              <td>
+                <div class="actions-cell">
+                  @if (prod.approvalStatus === 'Draft') {
+                    <button class="action-btn text-purple" (click)="changeStatus(prod, 'Pending Approval')">Submit Review</button>
+                  }
+                  <button class="action-btn" [routerLink]="['/seller/products/edit', prod.id]">Edit</button>
+                  <button class="action-btn" (click)="duplicateProduct(prod)">Duplicate</button>
+                  <button class="action-btn text-red" (click)="deleteProduct(prod.id)">Delete</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</div>

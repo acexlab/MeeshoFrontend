@@ -1,0 +1,20 @@
+<div class="category-menu-zone" (mouseleave)="buyerService.closeMegaMenu()">
+  <nav class="category-nav">
+    @for (item of buyerService.navItems; track item) {
+      <span [class.active]="buyerService.activeMegaMenu === item" (mouseenter)="buyerService.openMegaMenu(item)">{{ item }}</span>
+    }
+  </nav>
+
+  @if (buyerService.activeMegaMenu) {
+    <section class="mega-menu">
+      @for (column of buyerService.activeMegaMenuColumns; track column.title) {
+        <div class="menu-column">
+          <h3>{{ column.title }}</h3>
+          @for (item of column.items; track item) {
+            <p style="cursor: pointer;" (click)="buyerService.triggerSearch(item); buyerService.closeMegaMenu()">{{ item }}</p>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

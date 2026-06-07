@@ -1,0 +1,157 @@
+<div class="product-create-page">
+  <div class="page-header">
+    <div>
+      <h1>Edit Product: {{ name }}</h1>
+      <p>Modify catalog specifications, check review feedback, or update stock values.</p>
+    </div>
+    <button class="outline-btn" routerLink="/seller/products">← Back to Catalog</button>
+  </div>
+
+  @if (errorMessage) {
+    <div class="error-banner">{{ errorMessage }}</div>
+  }
+
+  @if (product) {
+    <form class="product-form" (submit)="$event.preventDefault()">
+      <!-- Column 1: Info & Specifications -->
+      <div class="form-column">
+        <div class="section-card">
+          <h3>Product Information</h3>
+          
+          <div class="form-group">
+            <label for="name">Product Name *</label>
+            <input type="text" id="name" name="name" [(ngModel)]="name" placeholder="e.g. Cotton Printed A-line Kurti" required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="category">Category *</label>
+              <select id="category" name="category" [(ngModel)]="category">
+                @for (cat of categoriesList; track cat) {
+                  <option [value]="cat">{{ cat }}</option>
+                }
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label for="brand">Brand Name</label>
+              <input type="text" id="brand" name="brand" [(ngModel)]="brand" placeholder="e.g. MyBrand (optional)" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" [(ngModel)]="description" placeholder="Write details about fabric, care instructions, fit, style..." rows="5"></textarea>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3>Pricing & Inventory</h3>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="price">Selling Price (INR) *</label>
+              <input type="number" id="price" name="price" [(ngModel)]="price" placeholder="499" required min="1" />
+            </div>
+            
+            <div class="form-group">
+              <label for="originalPrice">MRP / Original Price (INR)</label>
+              <input type="number" id="originalPrice" name="originalPrice" [(ngModel)]="originalPrice" placeholder="999" min="1" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="stock">Inventory Stock Count</label>
+              <input type="number" id="stock" name="stock" [(ngModel)]="stock" placeholder="50" min="0" />
+            </div>
+            
+            <div class="form-group">
+              <label for="sku">SKU Code</label>
+              <input type="text" id="sku" name="sku" [(ngModel)]="sku" placeholder="Auto-generated if left empty" />
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3>Variants & Search Attributes</h3>
+          
+          <div class="form-group">
+            <label for="variants">Size Variants (comma-separated)</label>
+            <input type="text" id="variants" name="variantsInput" [(ngModel)]="variantsInput" placeholder="S, M, L, XL" />
+          </div>
+          
+          <div class="form-group">
+            <label for="tags">Search Tags (comma-separated)</label>
+            <input type="text" id="tags" name="tagsInput" [(ngModel)]="tagsInput" placeholder="cotton, kurti, floral, casual" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Column 2: Media Management -->
+      <div class="form-column">
+        <div class="section-card media-card">
+          <h3>Product Images</h3>
+          <p class="section-subtitle">Upload high resolution photos of your products. Previews show how they appear in the buyer storefront.</p>
+          
+          <!-- Drag & Drop Zone -->
+          <div class="dropzone" [class.dragover]="dragOver" 
+               (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)"
+               (click)="fileInput.click()">
+            <input type="file" #fileInput style="display: none;" (change)="onFileSelected($event)" multiple accept="image/*" />
+            <span class="upload-icon">📷</span>
+            <h4>Drag & Drop files here, or click to upload</h4>
+            <p>Supports PNG, JPEG, WEBP files.</p>
+          </div>
+
+          <!-- URL Paste Box -->
+          <div class="url-paste-row">
+            <input type="text" name="imageUrlInput" [(ngModel)]="imageUrlInput" placeholder="Or paste image URL link here" />
+            <button type="button" (click)="addImageUrl()">Add URL</button>
+          </div>
+
+          <!-- Previews Grid -->
+          <div class="image-previews-container">
+            @if (images.length === 0) {
+              <p class="no-images">No images uploaded yet. Please add at least 1 image.</p>
+            } @else {
+              <div class="previews-grid">
+                @for (img of images; track $index) {
+                  <div class="preview-item">
+                    <img [src]="img" alt="preview" />
+                    @if ($index === 0) {
+                      <span class="cover-badge">Cover</span>
+                    }
+                    <div class="preview-actions">
+                      <button type="button" class="order-btn" (click)="moveImageLeft($index, $event)" [disabled]="$index === 0">◀</button>
+                      <button type="button" class="delete-icon-btn" (click)="removeImage($index)">×</button>
+                      <button type="button" class="order-btn" (click)="moveImageRight($index, $event)" [disabled]="$index === images.length - 1">▶</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Action Panel Card -->
+        <div class="section-card actions-panel-card">
+          <h3>Save & Moderate</h3>
+          <p>Current Status: <strong [style.color]="product.approvalStatus === 'Approved' ? 'green' : 'orange'">{{ product.approvalStatus }}</strong></p>
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;">
+            <button type="button" class="outline-submit-btn" (click)="handleSubmit('Draft')" [disabled]="loading">
+              Save as Draft
+            </button>
+            <button type="button" class="solid-submit-btn" (click)="handleSubmit('Pending Approval')" [disabled]="loading">
+              Submit for Approval
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  } @else {
+    <div style="padding: 48px; text-align: center; color: #666; background: white; border: 1px solid #ddd; border-radius: 8px;">
+      <h3>Loading product details...</h3>
+    </div>
+  }
+</div>

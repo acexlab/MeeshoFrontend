@@ -1,0 +1,23 @@
+<section class="site-footer">
+  <div class="footer-top">
+    <div>
+      <h2>Shop Non-Stop on Meesho</h2>
+      <p>Trusted by crores of Indians<br />Cash on Delivery</p>
+    </div>
+    <div>
+      <h3>Links</h3>
+      <p style="cursor: pointer;" (click)="buyerService.goToSeller()">Become a supplier</p>
+      @if (auth.isAdmin()) {
+        <p style="cursor: pointer;" (click)="buyerService.goToAdmin()">Admin Dashboard</p>
+      }
+    </div>
+    <div>
+      <h3>Legal and Policies</h3>
+      <p>Notices and Returns</p>
+    </div>
+    <div>
+      <h3>Contact Us</h3>
+      <p>Meesho Technologies Private Limited<br />Bangalore, Karnataka, India<br />© 2015-2026 Meesho.com</p>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,108 @@
+<div class="returns-page">
+  <div class="page-header">
+    <div>
+      <h1>Returns & Refunds</h1>
+      <p>Approve or decline customer returns based on photos, reasons, and evidence.</p>
+    </div>
+    <button class="outline-btn" routerLink="/seller/dashboard">← Back to Dashboard</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-card">
+    <div class="search-box">
+      <input type="text" [(ngModel)]="searchQuery" placeholder="Search by order ID..." />
+    </div>
+    <div class="filter-actions">
+      <select [(ngModel)]="statusFilter">
+        <option value="All">All Requests</option>
+        <option value="Returned">Returned (Pending Refund)</option>
+        <option value="Refunded">Refunded (Completed)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Return Requests Cards Grid -->
+  @if (filteredReturns.length === 0) {
+    <div class="table-card">
+      <div class="empty-state">
+        <div class="empty-icon">↩</div>
+        <h3>No return requests</h3>
+        <p>No customer return applications have been filed for your products.</p>
+      </div>
+    </div>
+  } @else {
+    <div class="returns-list">
+      @for (ord of filteredReturns; track ord.id) {
+        <div class="return-card">
+          <div class="return-header">
+            <div>
+              <span>Order ID</span>
+              <h4>{{ ord.id }}</h4>
+            </div>
+            <div>
+              <span>Filing Date</span>
+              <p>{{ ord.createdAt | date:'mediumDate' }}</p>
+            </div>
+            <div>
+              <span>Status</span>
+              <span class="status-badge" [class.returned]="ord.status === 'Returned'" [class.refunded]="ord.status === 'Refunded'">
+                {{ ord.status }}
+              </span>
+            </div>
+          </div>
+
+          <div class="return-body">
+            <div class="return-items-summary">
+              <h5>Returned Items</h5>
+              @for (item of ord.items; track item.productId) {
+                <div class="item-line">
+                  <img [src]="item.image" alt="" />
+                  <div>
+                    <h6>{{ item.productName }}</h6>
+                    <small>Qty: {{ item.quantity }} · Price: Rs {{ item.price }}</small>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="return-reason-box">
+              <h5>Customer Reason</h5>
+              <blockquote class="reason-quote">"{{ ord.returnReason || 'No reason specified' }}"</blockquote>
+              
+              @if (ord.evidenceImages && ord.evidenceImages.length > 0) {
+                <div class="evidence-photos">
+                  <h5>Evidence Photos</h5>
+                  <div class="photos-row">
+                    @for (photo of ord.evidenceImages; track photo) {
+                      <a [href]="photo" target="_blank">
+                        <img [src]="photo" alt="evidence" class="evidence-thumb" />
+                      </a>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="return-footer">
+            <div class="refund-amount">
+              <span>Estimated Refund:</span>
+              <strong>Rs {{ ord.finalAmount | number }}</strong>
+            </div>
+            
+            <div class="action-btns">
+              @if (ord.status === 'Returned' && ord.refundStatus === 'Pending') {
+                <button class="decline-btn" (click)="rejectReturn(ord)">Decline Request</button>
+                <button class="approve-btn" (click)="approveRefund(ord)">Approve Payout</button>
+              } @else {
+                <span class="refund-completed-label">
+                  Refund Payout: <strong>{{ ord.refundStatus || 'N/A' }}</strong>
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

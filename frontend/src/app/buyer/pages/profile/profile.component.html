@@ -1,0 +1,285 @@
+<section class="profile-dashboard-view" style="max-width: 1100px; margin: 0 auto; padding: 32px; text-align: left;">
+  @if (buyerService.showOrderTracker && buyerService.selectedOrder) {
+    <!-- Tracking Timeline View -->
+    <div class="order-tracker-page" style="text-align: left;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid var(--border-light); padding-bottom: 16px;">
+        <div>
+          <h2 style="margin: 0;">Order Status Details</h2>
+          <span style="font-size: 14px; color: var(--text-grey);">Tracking status for Order #{{ buyerService.selectedOrder.id }}</span>
+        </div>
+        <button class="outline-btn" (click)="buyerService.showOrderTracker = false" style="border: 1px solid var(--meesho-pink); background: white; color: var(--meesho-pink); border-radius: 4px; padding: 6px 14px; font-weight: bold; cursor: pointer;">← Back to Dashboard</button>
+      </div>
+      
+      <!-- Tracking Timeline -->
+      <div class="timeline-container" style="background: white; border: 1px solid var(--border-light); border-radius: 12px; padding: 32px; box-shadow: var(--shadow-sm); margin-bottom: 24px;">
+        <div style="display: flex; justify-content: space-between; position: relative; margin-bottom: 32px;">
+          <!-- Line behind progress -->
+          <div style="position: absolute; top: 18px; left: 5%; right: 5%; height: 4px; background: #e2e8f0; z-index: 1;"></div>
+          <!-- Completed progress line -->
+          <div [style.width]="
+            buyerService.selectedOrder.status === 'Pending' ? '0%' :
+            buyerService.selectedOrder.status === 'Confirmed' ? '25%' :
+            buyerService.selectedOrder.status === 'Packed' ? '50%' :
+            buyerService.selectedOrder.status === 'Shipped' ? '75%' : '100%'
+          " style="position: absolute; top: 18px; left: 5%; height: 4px; background: var(--success-color); z-index: 2; transition: width 0.4s ease;"></div>
+          
+          <!-- Steps -->
+          <div style="text-align: center; width: 20%; z-index: 3;">
+            <div style="width: 40px; height: 40px; border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; margin: 0 auto 8px; background: #03a66d;">✓</div>
+            <span style="font-weight: 600; font-size: 13px;">Placed</span>
+          </div>
+          
+          <div style="text-align: center; width: 20%; z-index: 3;">
+            <div [style.background]="['Confirmed', 'Packed', 'Shipped', 'Delivered'].includes(buyerService.selectedOrder.status) ? '#03a66d' : '#cbd5e1'" style="width: 40px; height: 40px; border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; margin: 0 auto 8px;">
+              {{ ['Confirmed', 'Packed', 'Shipped', 'Delivered'].includes(buyerService.selectedOrder.status) ? '✓' : '2' }}
+            </div>
+            <span style="font-weight: 600; font-size: 13px;">Confirmed</span>
+          </div>
+          
+          <div style="text-align: center; width: 20%; z-index: 3;">
+            <div [style.background]="['Packed', 'Shipped', 'Delivered'].includes(buyerService.selectedOrder.status) ? '#03a66d' : '#cbd5e1'" style="width: 40px; height: 40px; border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; margin: 0 auto 8px;">
+              {{ ['Packed', 'Shipped', 'Delivered'].includes(buyerService.selectedOrder.status) ? '✓' : '3' }}
+            </div>
+            <span style="font-weight: 600; font-size: 13px;">Packed</span>
+          </div>
+          
+          <div style="text-align: center; width: 20%; z-index: 3;">
+            <div [style.background]="['Shipped', 'Delivered'].includes(buyerService.selectedOrder.status) ? '#03a66d' : '#cbd5e1'" style="width: 40px; height: 40px; border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; margin: 0 auto 8px;">
+              {{ ['Shipped', 'Delivered'].includes(buyerService.selectedOrder.status) ? '✓' : '4' }}
+            </div>
+            <span style="font-weight: 600; font-size: 13px;">Shipped</span>
+          </div>
+          
+          <div style="text-align: center; width: 20%; z-index: 3;">
+            <div [style.background]="buyerService.selectedOrder.status === 'Delivered' ? '#03a66d' : '#cbd5e1'" style="width: 40px; height: 40px; border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; margin: 0 auto 8px;">
+              {{ buyerService.selectedOrder.status === 'Delivered' ? '✓' : '5' }}
+            </div>
+            <span style="font-weight: 600; font-size: 13px;">Delivered</span>
+          </div>
+        </div>
+        
+        <div style="background: #faf9fc; border-radius: 8px; padding: 16px; border: 1px solid var(--border-light); text-align: center;">
+          <strong>Current Status: <span style="color: var(--meesho-pink);">{{ buyerService.selectedOrder.status | uppercase }}</span></strong>
+          @if (buyerService.selectedOrder.trackingNumber) {
+            <div style="margin-top: 8px; font-size: 13px; color: var(--text-grey);">
+              Tracking ID: <code>{{ buyerService.selectedOrder.trackingNumber }}</code>
+            </div>
+          }
+        </div>
+      </div>
+      
+      <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 24px;">
+        <!-- Order Items -->
+        <div style="background: white; border: 1px solid var(--border-light); border-radius: 12px; padding: 20px; box-shadow: var(--shadow-sm);">
+          <h3 style="margin-top: 0; border-bottom: 1px solid #f3f2f8; padding-bottom: 12px;">Items in Order</h3>
+          @for (item of buyerService.selectedOrder.items; track item.productId) {
+            <div style="display: flex; gap: 16px; margin-bottom: 16px; border-bottom: 1px solid #f3f2f8; padding-bottom: 12px;">
+              <img [src]="item.image" style="width: 64px; height: 64px; object-fit: cover; border-radius: 6px;" />
+              <div>
+                <h4 style="margin: 0; font-size: 14px;">{{ item.productName }}</h4>
+                <p style="margin: 4px 0 0; color: var(--meesho-pink); font-weight: bold; font-size: 14px;">Rs {{ item.price }} x {{ item.quantity }}</p>
+              </div>
+            </div>
+          }
+          
+          <!-- Returns Form -->
+          @if (buyerService.selectedOrder.status === 'Delivered' && !buyerService.selectedOrder.returnReason) {
+            <div style="border-top: 1px dashed var(--border-light); padding-top: 16px; margin-top: 16px;">
+              <button type="button" (click)="buyerService.showReturnFormId = buyerService.selectedOrder.id" style="background: var(--danger-color); color: white; border: none; height: 40px; padding: 0 16px; border-radius: 6px; font-weight: bold; cursor: pointer; border-radius: 4px;">Return / Refund Products</button>
+              
+              @if (buyerService.showReturnFormId === buyerService.selectedOrder.id) {
+                <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px;">
+                  <label style="font-size: 13px; font-weight: bold; color: var(--text-grey);">Reason for return:</label>
+                  <textarea [(ngModel)]="buyerService.returnReason" placeholder="Describe the issue with the product..." style="padding: 10px; border: 1px solid var(--border-light); border-radius: 6px; min-height: 80px;"></textarea>
+                  <button type="button" (click)="buyerService.requestReturn(buyerService.selectedOrder, buyerService.returnReason)" style="background: var(--meesho-pink); color: white; border: none; height: 38px; border-radius: 6px; font-weight: bold; cursor: pointer; align-self: flex-start; padding: 0 16px;">Submit Request</button>
+                </div>
+              }
+            </div>
+          }
+          @if (buyerService.selectedOrder.returnReason) {
+            <div style="background: #fdf2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 14px; margin-top: 16px;">
+              <h4 style="color: var(--danger-color); margin: 0 0 6px;">Return Requested</h4>
+              <p style="margin: 0; font-size: 13px;"><strong>Reason:</strong> {{ buyerService.selectedOrder.returnReason }}</p>
+              <p style="margin: 6px 0 0; font-size: 13px;"><strong>Refund Status:</strong> {{ buyerService.selectedOrder.refundStatus || 'Pending Review' }}</p>
+            </div>
+          }
+        </div>
+        
+        <!-- Shipping Info -->
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+          <div style="background: white; border: 1px solid var(--border-light); border-radius: 12px; padding: 20px; box-shadow: var(--shadow-sm);">
+            <h3 style="margin-top: 0; border-bottom: 1px solid #f3f2f8; padding-bottom: 12px;">Delivery Location</h3>
+            <p style="font-size: 14px; line-height: 1.5; color: var(--text-dark); margin: 0;">{{ buyerService.selectedOrder.shippingAddress }}</p>
+          </div>
+          
+          <div style="background: white; border: 1px solid var(--border-light); border-radius: 12px; padding: 20px; box-shadow: var(--shadow-sm);">
+            <h3 style="margin-top: 0; border-bottom: 1px solid #f3f2f8; padding-bottom: 12px;">Payment Summary</h3>
+            <div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px;">
+              <span>Subtotal</span>
+              <strong>Rs {{ buyerService.selectedOrder.totalAmount }}</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; color: var(--success-color);">
+              <span>Discount</span>
+              <strong>- Rs {{ buyerService.selectedOrder.discount }}</strong>
+            </div>
+            <hr style="border: 0; border-top: 1px solid #f3f2f8; margin: 12px 0;" />
+            <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: bold;">
+              <span>Total Paid</span>
+              <span style="color: var(--meesho-pink);">Rs {{ buyerService.selectedOrder.finalAmount }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <!-- Standard Dashboard View -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid var(--border-light); padding-bottom: 16px;">
+      <div>
+        <h1 style="margin: 0; font-size: 28px; font-weight: bold; color: var(--meesho-purple);">My Account Dashboard</h1>
+        <p style="margin: 4px 0 0; color: var(--text-grey); font-size: 14px;">Manage your orders, wishlist, delivery locations, and account settings.</p>
+      </div>
+      <button class="outline-btn" (click)="buyerService.buyerLogout()" style="background: var(--danger-color); color: white; border: none; font-weight: bold; border-radius: 4px; padding: 8px 16px; cursor: pointer;">Logout</button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 280px 1fr; gap: 32px;">
+      <!-- Sidebar Menu tabs -->
+      <aside style="background: white; border: 1px solid var(--border-light); border-radius: 12px; padding: 16px; box-shadow: var(--shadow-sm); height: fit-content; display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-bottom: 1px solid #f3f2f8; margin-bottom: 12px;">
+          <span style="font-size: 28px;">👤</span>
+          <div>
+            <h4 style="margin: 0; font-weight: bold; font-size: 15px;">{{ auth.currentUser()?.name }}</h4>
+            <small style="color: var(--text-grey);">{{ auth.currentUser()?.email }}</small>
+          </div>
+        </div>
+        
+        <button class="tab-btn" [class.active]="buyerService.profileActiveTab === 'orders'" (click)="buyerService.profileActiveTab = 'orders'" style="text-align: left; background: transparent; border: none; font-size: 14px; font-weight: bold; padding: 12px; cursor: pointer; border-radius: 6px; display: flex; gap: 8px; width: 100%;">🛒 Order History</button>
+        <button class="tab-btn" [class.active]="buyerService.profileActiveTab === 'wishlist'" (click)="buyerService.profileActiveTab = 'wishlist'" style="text-align: left; background: transparent; border: none; font-size: 14px; font-weight: bold; padding: 12px; cursor: pointer; border-radius: 6px; display: flex; gap: 8px; width: 100%;">❤️ My Wishlist</button>
+        <button class="tab-btn" [class.active]="buyerService.profileActiveTab === 'addresses'" (click)="buyerService.profileActiveTab = 'addresses'" style="text-align: left; background: transparent; border: none; font-size: 14px; font-weight: bold; padding: 12px; cursor: pointer; border-radius: 6px; display: flex; gap: 8px; width: 100%;">📍 Saved Addresses</button>
+      </aside>
+
+      <!-- Tab Content details -->
+      <main style="background: white; border: 1px solid var(--border-light); border-radius: 12px; padding: 24px; box-shadow: var(--shadow-sm);">
+        
+        <!-- Tab: Orders -->
+        @if (buyerService.profileActiveTab === 'orders') {
+          <h3 style="margin-top: 0; border-bottom: 1px solid #f3f2f8; padding-bottom: 12px;">Order History</h3>
+          @if (buyerService.buyerOrders.length === 0) {
+            <div style="text-align: center; padding: 48px; color: var(--text-grey);">
+              <span style="font-size: 48px;">🛍️</span>
+              <p>You have not placed any orders yet.</p>
+              <button routerLink="/" style="background: var(--meesho-pink); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold;">Shop Now</button>
+            </div>
+          } @else {
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              @for (order of buyerService.buyerOrders; track order.id) {
+                <div style="border: 1px solid var(--border-light); border-radius: 8px; padding: 16px; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s;">
+                  <div>
+                    <strong>Order #{{ order.id }}</strong>
+                    <div style="font-size: 12px; color: var(--text-grey); margin-top: 4px;">Placed on {{ order.createdAt | date:'medium' }}</div>
+                    <div style="margin-top: 6px;">
+                      @for (item of order.items; track item.productId) {
+                        <img [src]="item.image" style="width: 36px; height: 36px; object-fit: cover; border-radius: 4px; margin-right: 6px; border: 1px solid var(--border-light);" [title]="item.productName" />
+                      }
+                    </div>
+                  </div>
+                  <div style="text-align: right;">
+                    <span class="status-badge" [class.success]="order.status === 'Delivered'" [style.background]="order.status === 'Cancelled' ? '#fee4e2' : '#fae9f6'" [style.color]="order.status === 'Cancelled' ? '#b42318' : 'var(--meesho-pink)'" style="display: inline-block; font-size: 11px; padding: 4px 8px; border-radius: 99px; font-weight: bold; text-transform: uppercase;">{{ order.status }}</span>
+                    <div style="font-weight: bold; color: var(--text-dark); margin: 6px 0;">Rs {{ order.finalAmount }}</div>
+                    <button (click)="buyerService.trackOrder(order)" style="border: 1px solid var(--meesho-pink); background: white; color: var(--meesho-pink); border-radius: 4px; padding: 4px 10px; font-size: 12px; font-weight: bold; cursor: pointer;">Track Details</button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        }
+
+        <!-- Tab: Wishlist -->
+        @if (buyerService.profileActiveTab === 'wishlist') {
+          <h3 style="margin-top: 0; border-bottom: 1px solid #f3f2f8; padding-bottom: 12px;">My Wishlist ({{ buyerService.wishlistProductIds.length }})</h3>
+          @if (buyerService.wishlistProducts.length === 0) {
+            <div style="text-align: center; padding: 48px; color: var(--text-grey);">
+              <span style="font-size: 48px;">🤍</span>
+              <p>Your wishlist is empty.</p>
+              <button routerLink="/" style="background: var(--meesho-pink); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold;">Explore Products</button>
+            </div>
+          } @else {
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+              @for (prod of buyerService.wishlistProducts; track prod.id) {
+                <div style="border: 1px solid var(--border-light); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; position: relative; cursor: pointer;" (click)="buyerService.viewProduct(prod)">
+                  <button (click)="buyerService.toggleWishlist(prod.id, $event)" style="position: absolute; top: 8px; right: 8px; border: none; background: rgba(255,255,255,0.85); border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10;">❤️</button>
+                  <img [src]="prod.image" style="width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px;" />
+                  <h4 style="margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ prod.name }}</h4>
+                  <div style="font-weight: bold; color: var(--meesho-pink);">Rs {{ prod.price }}</div>
+                  <button (click)="buyerService.addToCart(prod, false); $event.stopPropagation();" style="background: var(--meesho-pink); color: white; border: none; height: 32px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; width: 100%;">Add to Cart</button>
+                </div>
+              }
+            </div>
+          }
+        }
+
+        <!-- Tab: Addresses -->
+        @if (buyerService.profileActiveTab === 'addresses') {
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f3f2f8; padding-bottom: 12px; margin-bottom: 16px;">
+            <h3 style="margin: 0;">Delivery Locations</h3>
+            <button type="button" (click)="buyerService.showAddressForm = !buyerService.showAddressForm" style="background: var(--meesho-pink); color: white; border: none; border-radius: 6px; padding: 6px 14px; font-weight: bold; cursor: pointer; font-size: 13px;">+ Add New Address</button>
+          </div>
+
+          <!-- Address Form -->
+          @if (buyerService.showAddressForm) {
+            <form (submit)="buyerService.addAddress(); $event.preventDefault();" style="border: 1px solid var(--border-light); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: bold;">Name:
+                  <input name="newName" type="text" [(ngModel)]="buyerService.newAddress.name" required style="height: 36px; padding: 6px; border: 1px solid var(--border-light); border-radius: 4px;" />
+                </label>
+                <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: bold;">Phone:
+                  <input name="newPhone" type="text" [(ngModel)]="buyerService.newAddress.phone" required style="height: 36px; padding: 6px; border: 1px solid var(--border-light); border-radius: 4px;" />
+                </label>
+              </div>
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: bold;">Street Address:
+                <input name="newStreet" type="text" [(ngModel)]="buyerService.newAddress.street" required style="height: 36px; padding: 6px; border: 1px solid var(--border-light); border-radius: 4px;" />
+              </label>
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+                <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: bold;">City:
+                  <input name="newCity" type="text" [(ngModel)]="buyerService.newAddress.city" required style="height: 36px; padding: 6px; border: 1px solid var(--border-light); border-radius: 4px;" />
+                </label>
+                <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: bold;">State:
+                  <input name="newState" type="text" [(ngModel)]="buyerService.newAddress.state" required style="height: 36px; padding: 6px; border: 1px solid var(--border-light); border-radius: 4px;" />
+                </label>
+                <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: bold;">Pincode:
+                  <input name="newPincode" type="text" [(ngModel)]="buyerService.newAddress.pincode" required style="height: 36px; padding: 6px; border: 1px solid var(--border-light); border-radius: 4px;" />
+                </label>
+              </div>
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 12px;">
+                <input name="newDefault" type="checkbox" [(ngModel)]="buyerService.newAddress.isDefault" /> Set as Default Location
+              </label>
+              <button type="submit" style="background: var(--meesho-purple); color: white; border: none; height: 38px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%;">Save Address</button>
+            </form>
+          }
+
+          <!-- Saved Addresses List -->
+          @if (buyerService.addresses.length === 0) {
+            <p style="color: var(--text-grey); padding: 20px; text-align: center;">No saved addresses. Please add a location to ship products.</p>
+          } @else {
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              @for (addr of buyerService.addresses; track addr.id) {
+                <div [style.border-color]="addr.isDefault ? 'var(--meesho-pink)' : 'var(--border-light)'" style="border: 1px solid; border-radius: 8px; padding: 14px; display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <strong>{{ addr.name }} @if (addr.isDefault) { <span style="background: var(--meesho-light-pink); color: var(--meesho-pink); font-size: 10px; padding: 2px 6px; border-radius: 4px; margin-left: 8px;">DEFAULT</span> }</strong>
+                    <div style="font-size: 13px; color: var(--text-dark); margin-top: 6px;">{{ addr.street }}, {{ addr.city }}, {{ addr.state }} - {{ addr.pincode }}</div>
+                    <div style="font-size: 12px; color: var(--text-grey); margin-top: 4px;">Phone: {{ addr.phone }}</div>
+                  </div>
+                  <div style="display: flex; gap: 12px;">
+                    @if (!addr.isDefault) {
+                      <button (click)="buyerService.deleteAddress(addr.id)" style="border: none; background: transparent; color: var(--danger-color); cursor: pointer; font-weight: bold; font-size: 13px;">Delete</button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        }
+
+      </main>
+    </div>
+  }
+</section>

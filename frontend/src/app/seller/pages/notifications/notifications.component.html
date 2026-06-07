@@ -1,0 +1,64 @@
+<div class="notifications-page">
+  <div class="page-header">
+    <div>
+      <h1>Inbox & Alerts</h1>
+      <p>Stay updated with order confirmations, KYC registrations, and payout transactions.</p>
+    </div>
+    
+    <div style="display: flex; gap: 12px; align-items: center;">
+      @if (unreadCount > 0) {
+        <button class="outline-btn text-purple" (click)="markAllAsRead()">Mark all as read</button>
+      }
+      <button class="outline-btn" routerLink="/seller/dashboard">← Back to Dashboard</button>
+    </div>
+  </div>
+
+  <!-- Filters Row -->
+  <div class="filters-card">
+    <div class="filter-actions">
+      <button class="filter-tab" [class.active]="typeFilter === 'All'" (click)="typeFilter = 'All'">All Notifications</button>
+      <button class="filter-tab" [class.active]="typeFilter === 'Order'" (click)="typeFilter = 'Order'">Orders</button>
+      <button class="filter-tab" [class.active]="typeFilter === 'Approval'" (click)="typeFilter = 'Approval'">Approvals</button>
+      <button class="filter-tab" [class.active]="typeFilter === 'Settlement'" (click)="typeFilter = 'Settlement'">Settlements</button>
+      <button class="filter-tab" [class.active]="typeFilter === 'System'" (click)="typeFilter = 'System'">System</button>
+    </div>
+  </div>
+
+  <!-- Notifications List -->
+  <div class="notifications-list-card">
+    @if (filteredNotifications.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">✉️</div>
+        <h3>Inbox is clear</h3>
+        <p>No new notifications match your filter criteria.</p>
+      </div>
+    } @else {
+      <div class="inbox-list">
+        @for (not of filteredNotifications; track not.id) {
+          <div class="inbox-item" [class.unread]="!not.read" (click)="markAsRead(not)">
+            <div class="inbox-icon-cell">
+              <span class="icon-circle" [class.order]="not.type === 'Order'" [class.approval]="not.type === 'Approval'" [class.settlement]="not.type === 'Settlement'" [class.system]="not.type === 'System'">
+                @if (not.type === 'Order') { 🛒 }
+                @else if (not.type === 'Approval') { 🔍 }
+                @else if (not.type === 'Settlement') { 💰 }
+                @else { ⚙️ }
+              </span>
+            </div>
+            
+            <div class="inbox-content-cell">
+              <div class="title-row">
+                <h4>{{ not.title }}</h4>
+                <small>{{ not.createdAt | date:'medium' }}</small>
+              </div>
+              <p>{{ not.message }}</p>
+            </div>
+            
+            <div class="inbox-actions-cell">
+              <button class="delete-btn" (click)="deleteNotification(not.id); $event.stopPropagation()">×</button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

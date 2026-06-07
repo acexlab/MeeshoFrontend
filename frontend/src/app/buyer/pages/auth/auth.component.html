@@ -1,0 +1,30 @@
+<section class="auth-screen">
+  <div class="auth-card-static" style="max-width: 500px; margin: 40px auto; display: flex; flex-direction: column;">
+    <div class="auth-body" style="padding: 32px; width: 100%; text-align: left; background: white; border: 1px solid var(--border-light); border-radius: 12px; box-shadow: var(--shadow-sm);">
+      <h2 style="color: var(--meesho-purple); margin-top: 0;">Sign Up / Login</h2>
+      <p style="font-size: 13px; color: var(--text-grey);">Standard Test Credentials:</p>
+      <ul style="text-align: left; margin-bottom: 24px; font-size: 13px; color: #555; padding-left: 20px;">
+        <li><b>Seller:</b> seller@meesho.com / seller123</li>
+        <li><b>Customer:</b> customer@meesho.com / any password</li>
+      </ul>
+      
+      <form (submit)="$event.preventDefault(); buyerService.authSubmit()" style="display: flex; flex-direction: column; gap: 12px;">
+        <label style="display: flex; flex-direction: column; text-align: left; gap: 4px; font-size: 13px; font-weight: bold;">
+          Email Address
+          <input name="email" type="email" [(ngModel)]="buyerService.authEmail" placeholder="Enter email" style="height: 40px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 6px; font-size: 14px;" required />
+        </label>
+        <label style="display: flex; flex-direction: column; text-align: left; gap: 4px; font-size: 13px; font-weight: bold;">
+          Password
+          <input name="password" type="password" [(ngModel)]="buyerService.authPassword" placeholder="Enter password" style="height: 40px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 6px; font-size: 14px;" required />
+        </label>
+
+        @if (buyerService.authError) {
+          <span style="color: red; font-size: 13px; text-align: left;">{{ buyerService.authError }}</span>
+        }
+        <button type="submit" style="background: var(--meesho-pink); color: white; border: none; height: 44px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 12px; font-size: 15px;">
+          Continue
+        </button>
+      </form>
+    </div>
+  </div>
+</section>

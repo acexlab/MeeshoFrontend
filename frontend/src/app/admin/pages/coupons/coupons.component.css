@@ -1,0 +1,9 @@
+@import '../category-management/category-management.component.css';
+
+.action-btn.text-purple {
+  color: #a7198d;
+}
+
+.action-btn.text-purple:hover {
+  background-color: #fae9f6;
+}

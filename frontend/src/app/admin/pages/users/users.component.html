@@ -1,0 +1,87 @@
+<div class="users-page">
+  <div class="page-header">
+    <div>
+      <h1>User Directory</h1>
+      <p>Moderate customer accounts, review order counts, and change user access states.</p>
+    </div>
+    <button class="outline-btn" routerLink="/admin/dashboard">← Back to Dashboard</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-card">
+    <div class="search-box">
+      <input type="text" [(ngModel)]="searchQuery" placeholder="Search by name, email, or phone number..." />
+    </div>
+    <div class="filter-actions">
+      <select [(ngModel)]="statusFilter">
+        <option value="All">All Statuses</option>
+        <option value="Active">Active</option>
+        <option value="Inactive">Inactive</option>
+        <option value="Banned">Banned</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Users Table -->
+  <div class="table-card">
+    @if (filteredUsers.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">👥</div>
+        <h3>No users found</h3>
+        <p>There are no customer records matching your current filter.</p>
+      </div>
+    } @else {
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>User Name</th>
+            <th>Email Address</th>
+            <th>Phone</th>
+            <th>Status</th>
+            <th>Registration Date</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of filteredUsers; track user.id) {
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <span class="user-avatar">👤</span>
+                  <div>
+                    <strong class="user-name-link" [routerLink]="['/admin/users', user.id]">{{ user.name }}</strong>
+                    <small>ID: <code>{{ user.id }}</code></small>
+                  </div>
+                </div>
+              </td>
+              <td>{{ user.email }}</td>
+              <td><code>{{ user.phone }}</code></td>
+              <td>
+                <span class="status-badge" [class.active-badge]="user.status === 'Active'"
+                      [class.inactive-badge]="user.status === 'Inactive'"
+                      [class.banned-badge]="user.status === 'Banned'">
+                  {{ user.status }}
+                </span>
+              </td>
+              <td>{{ user.registeredAt | date:'mediumDate' }}</td>
+              <td>
+                <div class="actions-cell">
+                  <button class="action-btn" [routerLink]="['/admin/users', user.id]">Details</button>
+                  
+                  @if (user.status !== 'Banned') {
+                    <button class="action-btn" (click)="toggleStatus(user)">
+                      {{ user.status === 'Active' ? 'Deactivate' : 'Activate' }}
+                    </button>
+                    <button class="action-btn text-red" (click)="banUser(user)">Ban</button>
+                  } @else {
+                    <button class="action-btn text-green" (click)="unbanUser(user)">Unban</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</div>

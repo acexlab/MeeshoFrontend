@@ -1,0 +1,96 @@
+<div class="analytics-page">
+  <div class="page-header">
+    <div>
+      <h1>Store Analytics</h1>
+      <p>Evaluate sales performance, track visitor conversions, and inspect popular product segments.</p>
+    </div>
+    
+    <div style="display: flex; gap: 12px; align-items: center;">
+      <select [(ngModel)]="dateRange" class="range-select">
+        <option value="7">Last 7 Days</option>
+        <option value="30">Last 30 Days</option>
+        <option value="180">Last 6 Months</option>
+      </select>
+      <button class="outline-btn" routerLink="/seller/dashboard">← Back</button>
+    </div>
+  </div>
+
+  <!-- Performance overview widgets -->
+  <section class="performance-grid">
+    <div class="metric-card">
+      <span>Conversion Rate</span>
+      <h3>{{ conversionRate }}%</h3>
+      <p class="growth-text">📈 +1.2% this month</p>
+    </div>
+    
+    <div class="metric-card">
+      <span>Average Order Value</span>
+      <h3>Rs {{ avgOrderValue | number }}</h3>
+      <p class="growth-text">📈 +4.8% vs last month</p>
+    </div>
+
+    <div class="metric-card">
+      <span>Distinct Customers</span>
+      <h3>{{ totalCustomers }}</h3>
+      <p class="growth-text">📈 +18 new customers</p>
+    </div>
+  </section>
+
+  <!-- Giant Sales Trend Chart -->
+  <div class="chart-panel-giant">
+    <div class="card-header">
+      <h3>Sales Revenue Trend</h3>
+      <span class="payout-note">Gross Revenue: Rs {{ totalSales | number }}</span>
+    </div>
+    
+    <div class="giant-svg-container">
+      <svg viewBox="0 0 550 160" class="giant-svg-chart">
+        <defs>
+          <linearGradient id="giantGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#a7198d" stop-opacity="0.25"/>
+            <stop offset="100%" stop-color="#a7198d" stop-opacity="0.0"/>
+          </linearGradient>
+        </defs>
+        <path [attr.d]="'M 15,150 L ' + graphPoints + ' L 535,150 Z'" fill="url(#giantGrad)"/>
+        <polyline fill="none" stroke="#a7198d" stroke-width="4" [attr.points]="graphPoints" />
+        
+        <!-- Plot dots -->
+        @for (pt of graphPoints.split(' '); track $index) {
+          @if (pt) {
+            <circle [attr.cx]="pt.split(',')[0]" [attr.cy]="pt.split(',')[1]" r="5" fill="#a7198d" />
+          }
+        }
+      </svg>
+    </div>
+    <div class="chart-labels">
+      @for (label of graphLabels; track label) {
+        <span>{{ label }}</span>
+      }
+    </div>
+  </div>
+
+  <!-- Table of top product metrics -->
+  <div class="top-list-panel">
+    <h3>Top Product Performance Breakdown</h3>
+    <table class="analytics-table">
+      <thead>
+        <tr>
+          <th>Product Name</th>
+          <th>Category</th>
+          <th style="text-align: right;">Total Orders</th>
+          <th style="text-align: right;">Growth Rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (prod of topProductsList; track prod.name) {
+          <tr>
+            <td class="bold-text">{{ prod.name }}</td>
+            <td>{{ prod.category }}</td>
+            <td style="text-align: right;">{{ prod.sales }} orders</td>
+            <td style="text-align: right;" class="growth-text">📈 {{ prod.growth }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

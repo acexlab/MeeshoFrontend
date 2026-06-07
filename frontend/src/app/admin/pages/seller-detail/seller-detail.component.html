@@ -1,0 +1,156 @@
+<div class="seller-detail-page">
+  <div class="page-header">
+    <div>
+      <h1>Seller Store Console</h1>
+      <p>Analyze supplier profile metrics, KYC details, bank account, and catalogs listings.</p>
+    </div>
+    <button class="outline-btn" routerLink="/admin/sellers">← Back to Sellers</button>
+  </div>
+
+  @if (errorMessage) {
+    <div class="error-banner">{{ errorMessage }}</div>
+  }
+
+  @if (seller) {
+    <div class="detail-grid">
+      <!-- Left Column: Details & Catalogs -->
+      <div class="detail-column">
+        <div class="detail-card">
+          <h3>Store Profile</h3>
+          <div class="profile-rows">
+            <div class="row">
+              <span>Shop Name</span>
+              <strong>{{ seller.shopName }}</strong>
+            </div>
+            <div class="row">
+              <span>Owner Full Name</span>
+              <strong>{{ seller.ownerName }}</strong>
+            </div>
+            <div class="row">
+              <span>Contact Email</span>
+              <strong>{{ seller.email }}</strong>
+            </div>
+            <div class="row">
+              <span>Contact Phone</span>
+              <strong><code>{{ seller.phone }}</code></strong>
+            </div>
+            <div class="row">
+              <span>Registered Date</span>
+              <strong>{{ seller.registeredAt | date:'medium' }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-card">
+          <h3>KYC & Billing Information</h3>
+          <div class="profile-rows">
+            <div class="row">
+              <span>GSTIN Code</span>
+              <strong><code>{{ seller.gstNumber || 'Not Uploaded' }}</code></strong>
+            </div>
+            <div class="row">
+              <span>PAN Code</span>
+              <strong><code>{{ seller.panNumber || 'Not Uploaded' }}</code></strong>
+            </div>
+            <div class="row">
+              <span>Settlement Account</span>
+              <strong><code>{{ seller.bankAccount || 'Not Uploaded' }}</code></strong>
+            </div>
+            <div class="row">
+              <span>Pickup Location Address</span>
+              <strong>{{ seller.address || 'Not Registered' }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Listed Products -->
+        <div class="detail-card">
+          <h3>Listed Products ({{ sellerProducts.length }})</h3>
+          <div class="table-wrapper">
+            @if (sellerProducts.length === 0) {
+              <p class="empty-text">This seller has not listed any products yet.</p>
+            } @else {
+              <table class="orders-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (prod of sellerProducts; track prod.id) {
+                    <tr>
+                      <td>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                          <img [src]="prod.image" style="width: 24px; height: 24px; object-fit: cover; border-radius: 4px;" />
+                          <span class="bold-text">{{ prod.name }}</span>
+                        </div>
+                      </td>
+                      <td>Rs {{ prod.price }}</td>
+                      <td>{{ prod.stock }} units</td>
+                      <td>
+                        <span class="status-badge" [class.active-badge]="prod.approvalStatus === 'Approved'"
+                              [class.pending-badge]="prod.approvalStatus === 'Pending Approval'"
+                              [class.banned-badge]="prod.approvalStatus === 'Rejected'">
+                          {{ prod.approvalStatus }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Business statistics & Approvals -->
+      <div class="detail-column">
+        <!-- Sales metrics card -->
+        <div class="detail-card stats-card">
+          <h3>Store Business Metrics</h3>
+          <div class="metric-block">
+            <span>Total Catalog Listings</span>
+            <h2>{{ sellerProducts.length }} Products</h2>
+          </div>
+          <div class="metric-block" style="margin-top: 14px;">
+            <span>Gross Platform Revenue</span>
+            <h2 class="green-txt">Rs {{ sellerRevenue | number }}</h2>
+          </div>
+          <div class="metric-block" style="margin-top: 14px;">
+            <span>Meesho Platform Commission (8%)</span>
+            <h2 style="color: #a7198d;">Rs {{ commissionAmount | number }}</h2>
+          </div>
+        </div>
+
+        <!-- Verification controls -->
+        <div class="detail-card actions-card">
+          <h3>KYC Verification Controls</h3>
+          <div class="status-display">
+            <span>KYC Verification Status:</span>
+            <strong class="status-badge" [class.active-badge]="seller.status === 'Approved'"
+                    [class.pending-badge]="seller.status === 'Pending'"
+                    [class.banned-badge]="seller.status === 'Suspended' || seller.status === 'Rejected'">
+              {{ seller.status }}
+            </strong>
+          </div>
+
+          <div class="action-btn-group">
+            @if (seller.status === 'Pending') {
+              <button class="solid-btn green" (click)="changeStatus('Approved')">Verify & Approve Seller</button>
+              <button class="solid-btn danger" (click)="changeStatus('Rejected')">Reject Applications</button>
+            }
+            @if (seller.status === 'Approved') {
+              <button class="solid-btn danger" (click)="changeStatus('Suspended')">Suspend Merchant Store</button>
+            }
+            @if (seller.status === 'Suspended' || seller.status === 'Rejected') {
+              <button class="solid-btn" (click)="changeStatus('Approved')">Restore & Approve Merchant</button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

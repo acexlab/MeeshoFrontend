@@ -1,0 +1,91 @@
+@import '../../../seller/pages/profile/profile.component.css';
+
+.category-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.category-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.card-panel {
+  background-color: #fff;
+  border: 1px solid #e1dfeb;
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.01);
+  text-align: left;
+}
+
+.card-panel h3 {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f2435;
+  border-bottom: 1px solid #f3f2f8;
+  padding-bottom: 12px;
+}
+
+/* TABLE STYLES */
+.category-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.category-table th, .category-table td {
+  padding: 12px;
+  font-size: 13px;
+  border-bottom: 1px solid #e1dfeb;
+}
+
+.category-table th {
+  background-color: #faf9fc;
+  font-weight: 700;
+  color: #6f6b82;
+  text-align: left;
+}
+
+.status-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 99px;
+  text-transform: uppercase;
+}
+
+.status-badge.active-badge { background-color: #ecfdf3; color: #067647; }
+.status-badge.inactive-badge { background-color: #f2f4f7; color: #344054; }
+
+.action-btn {
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+  color: #b42318;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.action-btn:hover {
+  background-color: #fee4e2;
+}
+
+.category-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.save-btn {
+  background-color: #a7198d;
+}
+
+.save-btn:hover {
+  background-color: #8c1275;
+}

@@ -1,0 +1,92 @@
+<div class="payments-page">
+  <div class="page-header">
+    <div>
+      <h1>Payouts & Financials</h1>
+      <p>Review settlements, check commission deductions, and download tax invoices.</p>
+    </div>
+    <button class="outline-btn" routerLink="/seller/dashboard">← Back to Dashboard</button>
+  </div>
+
+  <!-- Balance Summary Row -->
+  <section class="balance-grid">
+    <div class="balance-card released">
+      <span class="bal-label">Available Balance</span>
+      <h2>Rs {{ netReleasedPayout | number }}</h2>
+      <p>Released to bank account on next settlement cycle.</p>
+      <div class="bank-tag">
+        🏦 Bank: <strong>{{ auth.currentSeller()?.bankAccount || 'Not Configured' }}</strong>
+      </div>
+    </div>
+    
+    <div class="balance-card pending">
+      <span class="bal-label">Pending Release</span>
+      <h2>Rs {{ netPendingPayout | number }}</h2>
+      <p>Awaiting courier handover / shipping completion.</p>
+      <small>Based on {{ pendingReleaseOrders.length }} active orders</small>
+    </div>
+  </section>
+
+  <!-- Splits section: Breakdown and logs -->
+  <div class="financials-split">
+    <!-- Commission breakdown card -->
+    <div class="breakdown-card">
+      <h3>Meesho Commission & Fees Breakdown</h3>
+      <p class="subtitle">Meesho charges a competitive commission of 8% + 5% standard GST withholding on total sales.</p>
+      
+      <div class="breakdown-rows">
+        <div class="row">
+          <span>Gross Revenue (All Orders)</span>
+          <span>Rs {{ (grossReleased + grossPending) | number }}</span>
+        </div>
+        <div class="row deduct">
+          <span>Meesho Referral Commission (8%)</span>
+          <span>- Rs {{ totalCommissionDeducted | number }}</span>
+        </div>
+        <div class="row deduct">
+          <span>GST / TCS Tax Withholding (5%)</span>
+          <span>- Rs {{ totalTaxDeducted | number }}</span>
+        </div>
+        <hr />
+        <div class="row net">
+          <span>Net Supplier Payout (87% Release)</span>
+          <span>Rs {{ (netReleasedPayout + netPendingPayout) | number }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settlement history log -->
+    <div class="history-card">
+      <h3>Completed Settlements</h3>
+      <div class="table-wrapper">
+        @if (transactionsList.length === 0) {
+          <p class="empty-state">No transaction history found.</p>
+        } @else {
+          <table class="settlements-table">
+            <thead>
+              <tr>
+                <th>Txn ID</th>
+                <th>Disbursement Date</th>
+                <th>Bank Account</th>
+                <th style="text-align: right;">Amount</th>
+                <th style="text-align: right;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (txn of transactionsList; track txn.id) {
+                <tr>
+                  <td><code>{{ txn.id }}</code></td>
+                  <td>{{ txn.date | date:'mediumDate' }}</td>
+                  <td><code>{{ txn.bankAccount }}</code></td>
+                  <td style="text-align: right;" class="amount-val">Rs {{ txn.amount | number }}</td>
+                  <td style="text-align: right;">
+                    <span class="status-pill completed">{{ txn.status }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </div>
+  </div>
+</div>

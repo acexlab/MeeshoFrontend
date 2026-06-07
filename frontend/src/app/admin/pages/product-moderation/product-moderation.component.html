@@ -1,0 +1,95 @@
+<div class="product-moderation-page">
+  <div class="page-header">
+    <div>
+      <h1>Product Moderation Queue</h1>
+      <p>Audit seller catalog uploads, verify image guidelines, and approve listings for buyer visibility.</p>
+    </div>
+    <button class="outline-btn" routerLink="/admin/dashboard">← Back to Dashboard</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-card">
+    <div class="search-box">
+      <input type="text" [(ngModel)]="searchQuery" placeholder="Search by name, SKU, or supplier..." />
+    </div>
+    <div class="filter-actions">
+      <select [(ngModel)]="statusFilter">
+        <option value="All">All Statuses</option>
+        <option value="Pending Approval">Pending Approval</option>
+        <option value="Approved">Approved (Live)</option>
+        <option value="Draft">Drafts</option>
+        <option value="Rejected">Rejected</option>
+        <option value="Inactive">Inactive / Hidden</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Moderation Grid -->
+  <div class="table-card">
+    @if (filteredProducts.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <h3>No products in queue</h3>
+        <p>There are no product listings matching your current filter.</p>
+      </div>
+    } @else {
+      <table class="products-table">
+        <thead>
+          <tr>
+            <th>Product Preview</th>
+            <th>SKU</th>
+            <th>Supplier</th>
+            <th>Price Details</th>
+            <th>Review Status</th>
+            <th style="text-align: right;">Moderation Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (prod of filteredProducts; track prod.id) {
+            <tr>
+              <td>
+                <div class="product-cell">
+                  <img [src]="prod.image" alt="" />
+                  <div>
+                    <h4>{{ prod.name }}</h4>
+                    <small>{{ prod.category }}</small>
+                  </div>
+                </div>
+              </td>
+              <td><code>{{ prod.sku }}</code></td>
+              <td><strong>{{ prod.supplier }}</strong></td>
+              <td>
+                <b class="price-val">Rs {{ prod.price }}</b>
+                @if (prod.badge) {
+                  <span class="badge-label">{{ prod.badge }}</span>
+                }
+              </td>
+              <td>
+                <span class="status-badge" [class.approved]="prod.approvalStatus === 'Approved'"
+                      [class.pending]="prod.approvalStatus === 'Pending Approval'"
+                      [class.draft]="prod.approvalStatus === 'Draft'"
+                      [class.rejected]="prod.approvalStatus === 'Rejected'"
+                      [class.inactive]="prod.approvalStatus === 'Inactive'">
+                  {{ prod.approvalStatus }}
+                </span>
+              </td>
+              <td>
+                <div class="actions-cell">
+                  @if (prod.approvalStatus === 'Pending Approval') {
+                    <button class="action-btn text-green" (click)="approveProduct(prod)">Approve Listing</button>
+                    <button class="action-btn text-red" (click)="rejectProduct(prod)">Reject</button>
+                  }
+                  @if (prod.approvalStatus === 'Approved') {
+                    <button class="action-btn" (click)="featureProduct(prod)">Feature</button>
+                    <button class="action-btn" (click)="hideProduct(prod)">Hide Store</button>
+                  }
+                  <button class="action-btn text-red" (click)="removeProduct(prod.id)">Delete</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</div>

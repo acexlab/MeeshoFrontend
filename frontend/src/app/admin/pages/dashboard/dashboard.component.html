@@ -1,0 +1,169 @@
+<div class="dashboard-page">
+  <!-- Title section -->
+  <div class="page-header">
+    <div>
+      <h1>Platform Management Console</h1>
+      <p>Configure platform settings, review marketplace product catalogs, approve sellers, and track sales revenue.</p>
+    </div>
+  </div>
+
+  <!-- Stats Grid -->
+  <section class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon blue">👥</div>
+      <div class="stat-info">
+        <span>Registered Customers</span>
+        <h3>{{ totalUsers }}</h3>
+        <small>Shopping on Platform</small>
+      </div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="stat-icon purple">🏢</div>
+      <div class="stat-info">
+        <span>Active Sellers</span>
+        <h3>{{ totalSellers }}</h3>
+        <small>{{ pendingSellerApprovals }} pending KYC approvals</small>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon green">📦</div>
+      <div class="stat-info">
+        <span>Total Products</span>
+        <h3>{{ totalProducts }}</h3>
+        <small>{{ pendingProductApprovals }} pending reviews</small>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon gold">💰</div>
+      <div class="stat-info">
+        <span>Platform Revenue</span>
+        <h3>Rs {{ platformRevenue | number }}</h3>
+        <small>Gross Marketplace Sales</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- Split Panel for Charts -->
+  <section class="charts-section">
+    <div class="chart-card">
+      <div class="card-header">
+        <h3>Platform Sales Revenue</h3>
+        <span class="legend">Gross Total: Rs {{ platformRevenue | number }}</span>
+      </div>
+      <div class="svg-chart-container">
+        <svg viewBox="0 0 500 120" class="svg-line-chart">
+          <defs>
+            <linearGradient id="adminRevGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#a7198d" stop-opacity="0.2"/>
+              <stop offset="100%" stop-color="#a7198d" stop-opacity="0.0"/>
+            </linearGradient>
+          </defs>
+          <path [attr.d]="'M 10,110 L ' + revenueTrendPoints + ' L 490,110 Z'" fill="url(#adminRevGrad)"/>
+          <polyline fill="none" stroke="#a7198d" stroke-width="3" [attr.points]="revenueTrendPoints" />
+        </svg>
+      </div>
+      <div class="chart-labels">
+        <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="card-header">
+        <h3>User & Seller Growth</h3>
+        <span class="legend">Total Users: {{ totalUsers + totalSellers }}</span>
+      </div>
+      <div class="svg-chart-container">
+        <svg viewBox="0 0 500 120" class="svg-line-chart">
+          <polyline fill="none" stroke="#5d0f50" stroke-width="2.5" [attr.points]="userGrowthPoints" />
+          <polyline fill="none" stroke="#a7198d" stroke-width="2.5" [attr.points]="sellerGrowthPoints" />
+        </svg>
+      </div>
+      <div class="chart-labels">
+        <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Splits section for Onboarding / Action Queues -->
+  <section class="split-bottom">
+    <!-- Pending Seller Approvals -->
+    <div class="panel-card">
+      <div class="card-header">
+        <h3>Pending Seller KYC Approvals</h3>
+        <a routerLink="/admin/sellers">View All Directory</a>
+      </div>
+      <div class="table-wrapper">
+        @if (pendingApprovalSellers.length === 0) {
+          <p class="empty-text">No pending seller accounts require verification.</p>
+        } @else {
+          <table class="dashboard-table">
+            <thead>
+              <tr>
+                <th>Store</th>
+                <th>Owner</th>
+                <th>Date</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (sel of pendingApprovalSellers; track sel.id) {
+                <tr>
+                  <td class="bold-text">{{ sel.shopName }}</td>
+                  <td>{{ sel.ownerName }}</td>
+                  <td>{{ sel.registeredAt | date:'shortDate' }}</td>
+                  <td style="text-align: right;">
+                    <button [routerLink]="['/admin/sellers', sel.id]" style="background-color: #a7198d; color: white; border: none; border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: 11px;">Verify KYC</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </div>
+
+    <!-- Pending Product Moderation approvals -->
+    <div class="panel-card">
+      <div class="card-header">
+        <h3>Product Moderation Queue</h3>
+        <a routerLink="/admin/products">Open Queue</a>
+      </div>
+      <div class="table-wrapper">
+        @if (pendingApprovalProducts.length === 0) {
+          <p class="empty-text">No products are currently pending moderation.</p>
+        } @else {
+          <table class="dashboard-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Supplier</th>
+                <th>Price</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (prod of pendingApprovalProducts; track prod.id) {
+                <tr>
+                  <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <img [src]="prod.image" style="width: 24px; height: 24px; object-fit: cover; border-radius: 4px;" />
+                      <span class="bold-text" style="max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ prod.name }}</span>
+                    </div>
+                  </td>
+                  <td>{{ prod.supplier }}</td>
+                  <td>Rs {{ prod.price }}</td>
+                  <td style="text-align: right;">
+                    <button routerLink="/admin/products" style="background-color: #a7198d; color: white; border: none; border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: 11px;">Review</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,27 @@
+@import '../../../seller/pages/dashboard/dashboard.component.css';
+
+.stat-icon.purple {
+  background-color: #fae9f6;
+  color: #a7198d;
+}
+
+.card-header a {
+  color: #a7198d;
+}
+
+.primary-btn {
+  background-color: #a7198d;
+}
+
+.primary-btn:hover {
+  background-color: #8c1275;
+}
+
+.checkbox {
+  border-color: #a7198d;
+  color: #a7198d;
+}
+
+.onboard-item.done .checkbox {
+  background-color: #a7198d;
+}

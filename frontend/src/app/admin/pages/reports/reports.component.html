@@ -1,0 +1,154 @@
+<div class="reports-page">
+  <div class="page-header">
+    <div>
+      <h1>Platform Financial & Growth Reports</h1>
+      <p>Analyze transaction ledgers, export tax invoices, monitor merchant revenues, and check refund counts.</p>
+    </div>
+    
+    <div style="display: flex; gap: 12px; align-items: center;">
+      <button class="outline-btn text-purple" (click)="exportCSV()">📥 Export CSV</button>
+      <button class="outline-btn text-purple" (click)="exportExcel()">📥 Export Excel</button>
+      <button class="outline-btn" (click)="exportPDF()">🖨️ Print PDF</button>
+      <button class="outline-btn" routerLink="/admin/dashboard">← Back</button>
+    </div>
+  </div>
+
+  <!-- Report Selectors -->
+  <div class="filters-card">
+    <div class="filter-actions">
+      <button class="filter-tab" [class.active]="reportType === 'sales'" (click)="reportType = 'sales'">Sales Ledger</button>
+      <button class="filter-tab" [class.active]="reportType === 'revenue'" (click)="reportType = 'revenue'">Referrals Payouts</button>
+      <button class="filter-tab" [class.active]="reportType === 'seller'" (click)="reportType = 'seller'">Merchants Summary</button>
+      <button class="filter-tab" [class.active]="reportType === 'refund'" (click)="reportType = 'refund'">Refunds Log</button>
+    </div>
+  </div>
+
+  <!-- Preview Card -->
+  <div class="table-card">
+    <!-- Sales Report Preview -->
+    @if (reportType === 'sales') {
+      <h3>Preview: Sales Ledger</h3>
+      <table class="reports-table">
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Customer</th>
+            <th>Seller ID</th>
+            <th style="text-align: right;">Gross Price</th>
+            <th style="text-align: right;">Discounts</th>
+            <th style="text-align: right;">Net checkout</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of salesData; track s.orderId) {
+            <tr>
+              <td><code>{{ s.orderId }}</code></td>
+              <td><strong>{{ s.customer }}</strong></td>
+              <td><code>{{ s.sellerId }}</code></td>
+              <td style="text-align: right;">Rs {{ s.grossTotal }}</td>
+              <td style="text-align: right; color: green;">-Rs {{ s.discount }}</td>
+              <td style="text-align: right;" class="bold-text">Rs {{ s.netTotal }}</td>
+              <td>
+                <span class="status-badge" [style.color]="s.status === 'Cancelled' ? 'red' : 'green'">{{ s.status }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <!-- Revenue Payouts Preview -->
+    @if (reportType === 'revenue') {
+      <h3>Preview: Payouts & Commission Referral Ledgers</h3>
+      <table class="reports-table">
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Date</th>
+            <th style="text-align: right;">Merchant Sales</th>
+            <th style="text-align: right;">Meesho Referral (8%)</th>
+            <th style="text-align: right;">TDS Tax (5%)</th>
+            <th style="text-align: right;">Supplier Payout</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (rev of revenueData; track rev.orderId) {
+            <tr>
+              <td><code>{{ rev.orderId }}</code></td>
+              <td>{{ rev.date }}</td>
+              <td style="text-align: right;">Rs {{ rev.finalSales }}</td>
+              <td style="text-align: right; color: #a7198d;">+Rs {{ rev.commissionReferral }}</td>
+              <td style="text-align: right; color: gray;">Rs {{ rev.withholdingTax }}</td>
+              <td style="text-align: right;" class="bold-text">Rs {{ rev.supplierDisbursement }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <!-- Seller Performance Preview -->
+    @if (reportType === 'seller') {
+      <h3>Preview: Merchants Growth Summaries</h3>
+      <table class="reports-table">
+        <thead>
+          <tr>
+            <th>Store ID</th>
+            <th>Store Shop Name</th>
+            <th>Active Catalog</th>
+            <th>Orders processed</th>
+            <th style="text-align: right;">Revenues</th>
+            <th style="text-align: right;">Commission Release</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (sel of sellerReportData; track sel.sellerId) {
+            <tr>
+              <td><code>{{ sel.sellerId }}</code></td>
+              <td><strong>{{ sel.storeName }}</strong> ({{ sel.owner }})</td>
+              <td>{{ sel.productsCount }} items</td>
+              <td>{{ sel.salesCount }} checkouts</td>
+              <td style="text-align: right;" class="bold-text">Rs {{ sel.revenueINR | number }}</td>
+              <td style="text-align: right; color: #a7198d;">Rs {{ sel.commissionPaid | number }}</td>
+              <td>
+                <span class="status-badge" [class.active-badge]="sel.status === 'Approved'">{{ sel.status }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <!-- Refunds Preview -->
+    @if (reportType === 'refund') {
+      <h3>Preview: Refunds Ledger</h3>
+      <table class="reports-table">
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Customer Name</th>
+            <th>Disbursement Date</th>
+            <th>Reason of Return</th>
+            <th style="text-align: right;">Refund Amount</th>
+            <th style="text-align: right;">Settlement</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ref of refundReportData; track ref.orderId) {
+            <tr>
+              <td><code>{{ ref.orderId }}</code></td>
+              <td><strong>{{ ref.customer }}</strong></td>
+              <td>{{ ref.date }}</td>
+              <td><small>"{{ ref.reason }}"</small></td>
+              <td style="text-align: right;" class="bold-text text-red">Rs {{ ref.refundAmount }}</td>
+              <td style="text-align: right;">
+                <span class="status-pill completed">{{ ref.refundStatus }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</div>

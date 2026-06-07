@@ -1,0 +1,108 @@
+<div class="order-detail-page">
+  <div class="page-header">
+    <div>
+      <h1>Order Inspection Panel: {{ orderId }}</h1>
+      <p>Audit order billing logs, trace Courier tracking numbers, and override transaction settlements.</p>
+    </div>
+    <button class="outline-btn" routerLink="/admin/orders">← Back to Monitoring</button>
+  </div>
+
+  @if (errorMessage) {
+    <div class="error-banner">{{ errorMessage }}</div>
+  }
+
+  @if (order) {
+    <div class="detail-grid">
+      <!-- Left Column: Details -->
+      <div class="detail-column">
+        <div class="detail-card">
+          <h3>Items Checkout Summary</h3>
+          <div class="items-list">
+            @for (item of order.items; track item.productId) {
+              <div class="item-row">
+                <img [src]="item.image" alt="" />
+                <div class="item-info">
+                  <h4>{{ item.productName }}</h4>
+                  <p>SKU: <code>{{ item.sku }}</code> | Price: Rs {{ item.price }}</p>
+                </div>
+                <div class="qty-total">
+                  <span>Qty: {{ item.quantity }}</span>
+                  <strong>Rs {{ item.price * item.quantity | number }}</strong>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="detail-card">
+          <h3>Customer Delivery Details</h3>
+          <div class="address-box">
+            <h4>{{ order.customerName }}</h4>
+            <p>{{ order.shippingAddress }}</p>
+            <p><strong>Customer ID:</strong> <code>{{ order.userId }}</code></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Status & Overrides -->
+      <div class="detail-column">
+        <!-- Tracker status card -->
+        <div class="detail-card status-card">
+          <h3>Administrative Controls</h3>
+          <div class="status-indicator">
+            <span class="status-badge" [class.pending]="order.status === 'Pending'"
+                  [class.confirmed]="order.status === 'Confirmed'"
+                  [class.packed]="order.status === 'Packed'"
+                  [class.shipped]="order.status === 'Shipped'"
+                  [class.delivered]="order.status === 'Delivered'"
+                  [class.cancelled]="order.status === 'Cancelled'"
+                  [class.refunded]="order.status === 'Refunded'">
+              {{ order.status }}
+            </span>
+          </div>
+
+          <div class="tracking-details">
+            <p><strong>Seller ID:</strong> <code>{{ order.sellerId }}</code></p>
+            @if (order.trackingNumber) {
+              <p><strong>Airway Bill Tracking ID:</strong> <code>{{ order.trackingNumber }}</code></p>
+            } @else {
+              <p style="color: gray;">Awaiting tracking confirmation from seller.</p>
+            }
+          </div>
+
+          <div class="action-buttons-list">
+            @if (order.status !== 'Cancelled' && order.status !== 'Refunded') {
+              <button class="solid-btn danger" (click)="forceCancel()">Force Cancel Order</button>
+            }
+            @if (order.status === 'Returned' || (order.status === 'Delivered' && order.refundStatus !== 'Processed')) {
+              <button class="solid-btn green" (click)="refundOrder()">Approve Refund</button>
+            }
+            @if (order.refundStatus) {
+              <p style="font-size: 13px; margin: 10px 0 0;">Refund Status: <strong>{{ order.refundStatus }}</strong></p>
+            }
+          </div>
+        </div>
+
+        <!-- Price Details -->
+        <div class="detail-card">
+          <h3>Bill Payment Breakdown</h3>
+          <div class="billing-rows">
+            <div class="billing-row">
+              <span>Gross Total Price</span>
+              <span>Rs {{ order.totalAmount | number }}</span>
+            </div>
+            <div class="billing-row green-text">
+              <span>Discounts Applied</span>
+              <span>- Rs {{ order.discount | number }}</span>
+            </div>
+            <hr />
+            <div class="billing-row final-row">
+              <span>Final Settlement Amount</span>
+              <span>Rs {{ order.finalAmount | number }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

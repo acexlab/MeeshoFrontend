@@ -1,0 +1,119 @@
+<div class="order-detail-page">
+  <div class="page-header">
+    <div>
+      <h1>Order Details: {{ orderId }}</h1>
+      <p>Manage order dispatch pipeline, review delivery address, and print invoices.</p>
+    </div>
+    <button class="outline-btn" routerLink="/seller/orders">← Back to Orders</button>
+  </div>
+
+  @if (errorMessage) {
+    <div class="error-banner">{{ errorMessage }}</div>
+  }
+
+  @if (order) {
+    <div class="detail-grid">
+      <!-- Left Column: Details -->
+      <div class="detail-column">
+        <div class="detail-card">
+          <div class="card-header">
+            <h3>Items Summary</h3>
+            <span class="badge">{{ order.items.length }} items</span>
+          </div>
+          <div class="items-list">
+            @for (item of order.items; track item.productId) {
+              <div class="item-row">
+                <img [src]="item.image" alt="" />
+                <div class="item-info">
+                  <h4>{{ item.productName }}</h4>
+                  <p>SKU: <code>{{ item.sku || 'N/A' }}</code> | Price: Rs {{ item.price }}</p>
+                </div>
+                <div class="qty-total">
+                  <span>Qty: {{ item.quantity }}</span>
+                  <strong>Rs {{ item.price * item.quantity | number }}</strong>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="detail-card">
+          <h3>Delivery Address</h3>
+          <div class="address-box">
+            <h4>{{ order.customerName }}</h4>
+            <p>{{ order.shippingAddress }}</p>
+            <p><strong>Mobile Contact:</strong> Verified via Platform API</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Status & Price -->
+      <div class="detail-column">
+        <!-- Status Tracker Card -->
+        <div class="detail-card status-card">
+          <h3>Order Dispatch Lifecycle</h3>
+          <div class="status-indicator">
+            <span class="status-badge" [class.pending]="order.status === 'Pending'"
+                  [class.confirmed]="order.status === 'Confirmed'"
+                  [class.packed]="order.status === 'Packed'"
+                  [class.shipped]="order.status === 'Shipped'"
+                  [class.delivered]="order.status === 'Delivered'"
+                  [class.cancelled]="order.status === 'Cancelled'">
+              {{ order.status }}
+            </span>
+          </div>
+          
+          <div class="tracking-details">
+            @if (order.trackingNumber) {
+              <p><strong>Tracking Number:</strong> <code>{{ order.trackingNumber }}</code></p>
+              <p><strong>Shipping Partner:</strong> Meesho Logistics Express (Delhivry)</p>
+            } @else {
+              <p class="warning-text">⚠️ No Tracking ID allocated yet. Ship the package to generate tracking information.</p>
+            }
+          </div>
+
+          <div class="action-buttons-list">
+            @if (order.status === 'Pending') {
+              <button class="solid-btn" (click)="updateStatus('Confirmed')">Confirm Order</button>
+            }
+            @if (order.status === 'Confirmed') {
+              <button class="solid-btn" (click)="updateStatus('Packed')">Pack Order</button>
+            }
+            @if (order.status === 'Packed') {
+              <button class="solid-btn" (click)="updateStatus('Shipped')">Handover to Courier (Ship)</button>
+            }
+            @if (order.status === 'Shipped') {
+              <button class="solid-btn green" (click)="updateStatus('Delivered')">Mark Delivered</button>
+            }
+            <button class="outline-btn" (click)="printShippingLabel()">
+              {{ order.labelPrinted ? 'Re-print Shipping Label' : 'Print Shipping Label' }}
+            </button>
+            @if (order.status === 'Pending' || order.status === 'Confirmed') {
+              <button class="outline-btn danger" (click)="updateStatus('Cancelled')">Cancel Order</button>
+            }
+          </div>
+        </div>
+
+        <!-- Price breakdown card -->
+        <div class="detail-card">
+          <h3>Bill Payment Breakdown</h3>
+          <div class="billing-rows">
+            <div class="billing-row">
+              <span>Gross Total Price</span>
+              <span>Rs {{ order.totalAmount | number }}</span>
+            </div>
+            <div class="billing-row green-text">
+              <span>Discounts Applied</span>
+              <span>- Rs {{ order.discount | number }}</span>
+            </div>
+            <hr />
+            <div class="billing-row final-row">
+              <span>Final Settlement Amount</span>
+              <span>Rs {{ order.finalAmount | number }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

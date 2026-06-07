@@ -1,0 +1,122 @@
+<div class="user-detail-page">
+  <div class="page-header">
+    <div>
+      <h1>User Account Details</h1>
+      <p>Analyze user profile information, spent metrics, and historical order details.</p>
+    </div>
+    <button class="outline-btn" routerLink="/admin/users">← Back to Users</button>
+  </div>
+
+  @if (errorMessage) {
+    <div class="error-banner">{{ errorMessage }}</div>
+  }
+
+  @if (user) {
+    <div class="detail-grid">
+      <!-- Left Column: User info & Order history -->
+      <div class="detail-column">
+        <div class="detail-card">
+          <h3>Customer Details</h3>
+          <div class="profile-rows">
+            <div class="row">
+              <span>Full Name</span>
+              <strong>{{ user.name }}</strong>
+            </div>
+            <div class="row">
+              <span>Email Address</span>
+              <strong>{{ user.email }}</strong>
+            </div>
+            <div class="row">
+              <span>Phone Number</span>
+              <strong><code>{{ user.phone }}</code></strong>
+            </div>
+            <div class="row">
+              <span>Account Role</span>
+              <strong>{{ user.role }}</strong>
+            </div>
+            <div class="row">
+              <span>Member Since</span>
+              <strong>{{ user.registeredAt | date:'mediumDate' }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-card">
+          <h3>Customer Order History</h3>
+          <div class="table-wrapper">
+            @if (userOrders.length === 0) {
+              <p class="empty-text">This user has not placed any orders yet.</p>
+            } @else {
+              <table class="orders-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Date</th>
+                    <th style="text-align: right;">Amount</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (ord of userOrders; track ord.id) {
+                    <tr>
+                      <td><code style="color: #a7198d;">{{ ord.id }}</code></td>
+                      <td>{{ ord.createdAt | date:'shortDate' }}</td>
+                      <td style="text-align: right;" class="bold-text">Rs {{ ord.finalAmount | number }}</td>
+                      <td>
+                        <span class="status-badge" [class.active-badge]="ord.status === 'Delivered'"
+                              [class.pending-badge]="ord.status === 'Pending'"
+                              [class.banned-badge]="ord.status === 'Cancelled'">
+                          {{ ord.status }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Spent Metrics & Access Controls -->
+      <div class="detail-column">
+        <!-- Spent Statistics Card -->
+        <div class="detail-card stats-card">
+          <h3>Customer Metrics</h3>
+          <div class="metric-block">
+            <span>Total Orders Count</span>
+            <h2>{{ userOrders.length }} Orders</h2>
+          </div>
+          <div class="metric-block" style="margin-top: 16px;">
+            <span>Total Gross Spending</span>
+            <h2 class="green-txt">Rs {{ totalSpent | number }}</h2>
+          </div>
+        </div>
+
+        <!-- Access control action card -->
+        <div class="detail-card actions-card">
+          <h3>Account Controls</h3>
+          <div class="status-display">
+            <span>Account Security Status:</span>
+            <strong class="status-badge" [class.active-badge]="user.status === 'Active'"
+                    [class.inactive-badge]="user.status === 'Inactive'"
+                    [class.banned-badge]="user.status === 'Banned'">
+              {{ user.status }}
+            </strong>
+          </div>
+          
+          <div class="action-btn-group">
+            @if (user.status !== 'Banned') {
+              <button class="solid-btn" (click)="toggleStatus()">
+                {{ user.status === 'Active' ? 'Deactivate Account' : 'Activate Account' }}
+              </button>
+              <button class="solid-btn danger" (click)="banUser()">Ban Account</button>
+            } @else {
+              <button class="solid-btn green" (click)="unbanUser()">Remove Ban (Restore Account)</button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

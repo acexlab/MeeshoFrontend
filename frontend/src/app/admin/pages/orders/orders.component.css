@@ -1,0 +1,34 @@
+@import '../../../seller/pages/orders/orders.component.css';
+
+.order-link-id {
+  color: #a7198d;
+}
+
+.seller-link-text {
+  color: #a7198d;
+  font-weight: bold;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.seller-link-text:hover {
+  text-decoration: underline;
+}
+
+.status-badge.refunded {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.status-badge.confirmed {
+  background-color: #fae9f6;
+  color: #a7198d;
+}
+
+.action-btn.text-green {
+  color: #067647;
+}
+
+.action-btn.text-green:hover {
+  background-color: #ecfdf3;
+}

@@ -1,0 +1,9 @@
+@import '../../../seller/pages/profile/profile.component.css';
+
+.save-btn {
+  background-color: #a7198d;
+}
+
+.save-btn:hover {
+  background-color: #8c1275;
+}

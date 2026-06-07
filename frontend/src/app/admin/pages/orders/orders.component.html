@@ -1,0 +1,97 @@
+<div class="orders-page">
+  <div class="page-header">
+    <div>
+      <h1>Order Monitoring Console</h1>
+      <p>Oversee all customer checkouts, trace dispatch logs, and resolve disputed transactions.</p>
+    </div>
+    <button class="outline-btn" routerLink="/admin/dashboard">← Back to Dashboard</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-card">
+    <div class="search-box">
+      <input type="text" [(ngModel)]="searchQuery" placeholder="Search by order ID, customer name, or seller ID..." />
+    </div>
+    <div class="filter-actions">
+      <select [(ngModel)]="statusFilter">
+        <option value="All">All Platform Orders</option>
+        <option value="Pending">Pending Action</option>
+        <option value="Confirmed">Confirmed</option>
+        <option value="Packed">Packed</option>
+        <option value="Shipped">Shipped (In Transit)</option>
+        <option value="Delivered">Delivered</option>
+        <option value="Cancelled">Cancelled</option>
+        <option value="Returned">Returned</option>
+        <option value="Refunded">Refunded</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Orders Table -->
+  <div class="table-card">
+    @if (filteredOrders.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">🛒</div>
+        <h3>No platform orders found</h3>
+        <p>There are no customer order records matching your current filter.</p>
+      </div>
+    } @else {
+      <table class="orders-table">
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Customer Name</th>
+            <th>Seller Shop</th>
+            <th>Items Sum</th>
+            <th>Final Amount</th>
+            <th>Status</th>
+            <th style="text-align: right;">Administrative Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ord of filteredOrders; track ord.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/admin/orders', ord.id]" class="order-link-id">
+                  <code>{{ ord.id }}</code>
+                </a>
+              </td>
+              <td><strong>{{ ord.customerName }}</strong></td>
+              <td>
+                <a [routerLink]="['/admin/sellers', ord.sellerId]" class="seller-link-text">
+                  {{ ord.sellerId }}
+                </a>
+              </td>
+              <td>{{ ord.items.length }} items</td>
+              <td><b class="price-val">Rs {{ ord.finalAmount | number }}</b></td>
+              <td>
+                <span class="status-badge" [class.pending]="ord.status === 'Pending'"
+                      [class.confirmed]="ord.status === 'Confirmed'"
+                      [class.packed]="ord.status === 'Packed'"
+                      [class.shipped]="ord.status === 'Shipped'"
+                      [class.delivered]="ord.status === 'Delivered'"
+                      [class.cancelled]="ord.status === 'Cancelled'"
+                      [class.returned]="ord.status === 'Returned'"
+                      [class.refunded]="ord.status === 'Refunded'">
+                  {{ ord.status }}
+                </span>
+              </td>
+              <td>
+                <div class="actions-cell">
+                  <button class="action-btn" [routerLink]="['/admin/orders', ord.id]">Inspect</button>
+                  
+                  @if (ord.status !== 'Cancelled' && ord.status !== 'Refunded') {
+                    <button class="action-btn text-red" (click)="forceCancel(ord)">Force Cancel</button>
+                  }
+                  @if (ord.status === 'Returned') {
+                    <button class="action-btn text-green" (click)="refundOrder(ord)">Refund</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</div>

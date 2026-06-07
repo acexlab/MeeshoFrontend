@@ -1,0 +1,129 @@
+<div class="inventory-page">
+  <div class="page-header">
+    <div>
+      <h1>Inventory Management</h1>
+      <p>Configure stock levels, allocate warehouse locations, and track audit history.</p>
+    </div>
+    <button class="outline-btn" routerLink="/seller/dashboard">← Back to Dashboard</button>
+  </div>
+
+  <!-- Low Stock warning banner -->
+  @if (lowStockProducts.length > 0) {
+    <div class="warning-banner-card">
+      <span class="warn-icon">⚠️</span>
+      <div>
+        <h4>Low Stock Alert!</h4>
+        <p>You have <strong>{{ lowStockProducts.length }}</strong> products with less than 10 units remaining. Replenish stock to avoid order cancellations.</p>
+      </div>
+    </div>
+  }
+
+  <!-- Split Panel: Stock Update and Warehouse Manager -->
+  <div class="inventory-grid">
+    <!-- Left Column: Catalog Stock Editor -->
+    <div class="inventory-column">
+      <div class="card-panel">
+        <div class="panel-header-row">
+          <h3>Stock Allocation</h3>
+          <input type="text" [(ngModel)]="searchQuery" placeholder="Filter by product name/SKU..." class="table-search" />
+        </div>
+        
+        <div class="table-wrapper">
+          <table class="inventory-table">
+            <thead>
+              <tr>
+                <th>Product / SKU</th>
+                <th style="text-align: center;">Reserved</th>
+                <th style="text-align: center;">Available</th>
+                <th style="text-align: center;">Stock Count</th>
+                <th style="text-align: right;">Quick Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (prod of filteredProducts; track prod.id) {
+                <tr>
+                  <td>
+                    <div class="prod-cell">
+                      <strong>{{ prod.name }}</strong>
+                      <span>SKU: <code>{{ prod.sku }}</code></span>
+                    </div>
+                  </td>
+                  <!-- Reserved: 10% of stock (mocked) or order counts -->
+                  <td style="text-align: center; color: #6f6b82;">
+                    {{ prod.orders ? (prod.orders / 10 | number:'1.0-0') : 2 }}
+                  </td>
+                  <td style="text-align: center;">
+                    <strong [class.danger-txt]="(prod.stock || 0) < 10">{{ prod.stock || 0 }}</strong>
+                  </td>
+                  <td style="text-align: center;">
+                    <input type="number" [value]="prod.stock" (change)="quickSetStock(prod, $event)" class="stock-input" min="0" />
+                  </td>
+                  <td style="text-align: right;">
+                    <div class="btn-group">
+                      <button (click)="updateStock(prod, 10)" class="quick-btn">+10</button>
+                      <button (click)="updateStock(prod, -10)" class="quick-btn" [disabled]="(prod.stock || 0) < 10">-10</button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Warehouses and Logs -->
+    <div class="inventory-column">
+      <!-- Warehouse card -->
+      <div class="card-panel">
+        <h3>Warehouses / Fulfillment Centers</h3>
+        <div class="warehouse-list">
+          @for (wh of myWarehouses; track wh.id) {
+            <div class="wh-item">
+              <span class="wh-icon">🏢</span>
+              <div class="wh-info">
+                <h4>{{ wh.name }}</h4>
+                <p>{{ wh.location }}</p>
+              </div>
+            </div>
+          }
+        </div>
+        <hr />
+        <!-- Add warehouse form -->
+        <form (submit)="$event.preventDefault(); addWarehouse()" class="wh-form">
+          <h4>Register Additional Warehouse</h4>
+          <input type="text" name="newWarehouseName" [(ngModel)]="newWarehouseName" placeholder="Fulfillment Name (e.g. Mumbai FC)" required />
+          <input type="text" name="newWarehouseLoc" [(ngModel)]="newWarehouseLoc" placeholder="Location City (e.g. Mumbai, MH)" required />
+          @if (warehouseError) {
+            <small class="error-txt">{{ warehouseError }}</small>
+          }
+          <button type="submit">Add Fulfillment Center</button>
+        </form>
+      </div>
+
+      <!-- History log card -->
+      <div class="card-panel">
+        <h3>Audit Logs & Stock History</h3>
+        <div class="history-list">
+          @for (log of inventoryHistory; track log.date) {
+            <div class="log-item">
+              <div class="log-left">
+                <span class="log-type-badge" [class.in]="log.type === 'Stock In'" [class.out]="log.type === 'Stock Out'" [class.audit]="log.type === 'Audit'">
+                  {{ log.type }}
+                </span>
+                <div>
+                  <strong>{{ log.name }}</strong>
+                  <small>{{ log.date | date:'short' }}</small>
+                </div>
+              </div>
+              <div class="log-right">
+                <span>{{ log.quantity > 0 ? '+' : '' }}{{ log.quantity }}</span>
+                <small>Bal: {{ log.remaining }}</small>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

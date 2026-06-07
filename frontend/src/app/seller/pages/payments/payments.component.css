@@ -1,0 +1,231 @@
+.payments-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.page-header h1 {
+  margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 800;
+  color: #1f2435;
+}
+
+.page-header p {
+  margin: 0;
+  font-size: 14px;
+  color: #5d5970;
+}
+
+.outline-btn {
+  height: 40px;
+  border: 1px solid #cfcadd;
+  border-radius: 6px;
+  background-color: #fff;
+  color: #5d5970;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 0 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.outline-btn:hover {
+  border-color: #a7198d;
+  color: #a7198d;
+}
+
+/* BALANCE GRID */
+.balance-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.balance-card {
+  background-color: #fff;
+  border: 1px solid #e1dfeb;
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.01);
+  text-align: left;
+}
+
+.balance-card h2 {
+  font-size: 32px;
+  font-weight: 800;
+  margin: 10px 0;
+}
+
+.balance-card p {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: #6f6b82;
+  line-height: 1.4;
+}
+
+.bal-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #a7198d;
+}
+
+.balance-card.released {
+  border-left: 5px solid #067647;
+}
+
+.balance-card.released h2 {
+  color: #067647;
+}
+
+.balance-card.pending {
+  border-left: 5px solid #b27b00;
+}
+
+.balance-card.pending h2 {
+  color: #b27b00;
+}
+
+.bank-tag {
+  background-color: #faf9fc;
+  border: 1px solid #e1dfeb;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  display: inline-block;
+  color: #5d5970;
+}
+
+.balance-card.pending small {
+  font-size: 12px;
+  color: #8a88a6;
+}
+
+/* FINANCIAL SPLIT */
+.financials-split {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.breakdown-card, .history-card {
+  background-color: #fff;
+  border: 1px solid #e1dfeb;
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.01);
+  text-align: left;
+}
+
+.breakdown-card h3, .history-card h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f2435;
+  border-bottom: 1px solid #f3f2f8;
+  padding-bottom: 12px;
+}
+
+.subtitle {
+  font-size: 12px;
+  color: #6f6b82;
+  margin: -4px 0 20px;
+  line-height: 1.5;
+}
+
+.breakdown-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.breakdown-rows .row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: #1f2435;
+}
+
+.breakdown-rows .row.deduct {
+  color: #b42318;
+  font-weight: 600;
+}
+
+.breakdown-rows .row.net {
+  font-size: 18px;
+  font-weight: 800;
+  color: #067647;
+}
+
+.breakdown-card hr {
+  border: 0;
+  border-top: 1px solid #e1dfeb;
+  margin: 6px 0;
+}
+
+/* SETTLEMENTS TABLE */
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.settlements-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.settlements-table th, .settlements-table td {
+  padding: 12px;
+  font-size: 13px;
+  border-bottom: 1px solid #e1dfeb;
+}
+
+.settlements-table th {
+  background-color: #faf9fc;
+  font-weight: 700;
+  color: #6f6b82;
+  text-align: left;
+}
+
+.settlements-table code {
+  background-color: #f3f2f8;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.amount-val {
+  font-weight: 700;
+  color: #1f2435;
+}
+
+.status-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 99px;
+  text-transform: uppercase;
+  display: inline-block;
+}
+
+.status-pill.completed {
+  background-color: #ecfdf3;
+  color: #067647;
+}
+
+.empty-state {
+  text-align: center;
+  color: #6f6b82;
+  padding: 48px;
+  font-size: 14px;
+}

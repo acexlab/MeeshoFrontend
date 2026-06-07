@@ -1,0 +1,126 @@
+<section class="products-list-page-container" style="max-width: 1200px; margin: 0 auto; padding: 24px; text-align: left;">
+  <!-- Breadcrumbs -->
+  <p class="breadcrumb" style="font-size: 13px; color: var(--text-grey); margin-bottom: 16px;">
+    @for (crumb of breadcrumbs; track crumb; let last = $last) {
+      <span [style.color]="last ? 'var(--text-dark)' : 'var(--text-grey)'" [style.font-weight]="last ? 'bold' : 'normal'">{{ crumb }}</span>
+      @if (!last) { <span style="margin: 0 6px; color: #ccc;">/</span> }
+    }
+  </p>
+  
+  <!-- Category Title & Description Heading -->
+  <h1 style="font-size: 26px; font-weight: 800; color: var(--text-dark); margin: 0 0 8px;">{{ pageTitle }}</h1>
+  <p style="font-size: 13px; line-height: 1.6; color: var(--text-grey); margin: 0 0 24px; max-width: 950px; text-align: justify;">
+    {{ pageDescription }}
+  </p>
+  
+  <!-- Content Layout (Filters + Grid) -->
+  <div style="display: grid; grid-template-columns: 280px 1fr; gap: 24px; align-items: start;">
+    <!-- Left Sidebar: Filters & Sort -->
+    <aside style="display: flex; flex-direction: column; gap: 20px;">
+      <!-- Sort Selector Dropdown Box -->
+      <div style="background: white; border: 1px solid var(--border-light); border-radius: 8px; padding: 14px; box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: space-between;">
+        <span style="font-size: 13px; font-weight: bold; color: var(--text-grey);">Sort by :</span>
+        <select [(ngModel)]="sortKey" style="border: 1px solid #d7d2e4; border-radius: 6px; padding: 6px 12px; font-size: 13px; font-weight: bold; outline: none; cursor: pointer; color: var(--text-dark);">
+          <option value="relevance">Relevance</option>
+          <option value="low">Price: Low to High</option>
+          <option value="high">Price: High to Low</option>
+          <option value="rating">Customer Rating</option>
+        </select>
+      </div>
+
+      <!-- Filters Wrapper Card -->
+      <div style="background: white; border: 1px solid var(--border-light); border-radius: 8px; padding: 20px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f3f2f8; padding-bottom: 12px;">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: var(--text-dark); letter-spacing: 0.5px;">FILTERS</h3>
+          <button type="button" (click)="clearAllFilters()" style="border: none; background: transparent; color: var(--meesho-pink); font-size: 12px; font-weight: bold; cursor: pointer; padding: 0;">Clear All</button>
+        </div>
+        <small style="color: var(--text-grey); font-size: 12px; font-weight: 600;">{{ filteredProducts.length }} Products Found</small>
+        
+        <!-- Category Filters -->
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <h4 style="margin: 0; font-size: 13px; font-weight: bold; color: var(--text-dark); border-bottom: 1px solid #faf9fc; padding-bottom: 6px;">Category</h4>
+          <div style="display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto;">
+            @for (cat of availableCategoriesWithCounts; track cat.name) {
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dark); cursor: pointer;">
+                <input type="checkbox" [checked]="selectedCategories[cat.name]" (change)="toggleCategoryFilter(cat.name)" style="width: 16px; height: 16px; accent-color: var(--meesho-pink);" />
+                <span>{{ cat.name }} <span style="color: var(--text-grey); font-size: 11px;">({{ cat.count }})</span></span>
+              </label>
+            }
+          </div>
+        </div>
+
+        <!-- Gender Filters -->
+        <div style="display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #f3f2f8; padding-top: 16px;">
+          <h4 style="margin: 0; font-size: 13px; font-weight: bold; color: var(--text-dark); border-bottom: 1px solid #faf9fc; padding-bottom: 6px;">Gender</h4>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dark); cursor: pointer;">
+              <input type="checkbox" [checked]="selectedGenders['Women']" (change)="toggleGenderFilter('Women')" style="width: 16px; height: 16px; accent-color: var(--meesho-pink);" />
+              <span>Women</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dark); cursor: pointer;">
+              <input type="checkbox" [checked]="selectedGenders['Men']" (change)="toggleGenderFilter('Men')" style="width: 16px; height: 16px; accent-color: var(--meesho-pink);" />
+              <span>Men</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dark); cursor: pointer;">
+              <input type="checkbox" [checked]="selectedGenders['Kids']" (change)="toggleGenderFilter('Kids')" style="width: 16px; height: 16px; accent-color: var(--meesho-pink);" />
+              <span>Kids</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Price Range Filters -->
+        <div style="display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #f3f2f8; padding-top: 16px;">
+          <h4 style="margin: 0; font-size: 13px; font-weight: bold; color: var(--text-dark); border-bottom: 1px solid #faf9fc; padding-bottom: 6px;">Price</h4>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dark); cursor: pointer;">
+              <input type="radio" name="priceRange" value="under200" [(ngModel)]="selectedPriceRange" style="width: 16px; height: 16px; accent-color: var(--meesho-pink);" />
+              <span>Under ₹200</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dark); cursor: pointer;">
+              <input type="radio" name="priceRange" value="200to500" [(ngModel)]="selectedPriceRange" style="width: 16px; height: 16px; accent-color: var(--meesho-pink);" />
+              <span>₹200 - ₹500</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dark); cursor: pointer;">
+              <input type="radio" name="priceRange" value="above500" [(ngModel)]="selectedPriceRange" style="width: 16px; height: 16px; accent-color: var(--meesho-pink);" />
+              <span>Above ₹500</span>
+            </label>
+            @if (selectedPriceRange) {
+              <button type="button" (click)="selectedPriceRange = null" style="border: none; background: transparent; color: var(--meesho-pink); font-size: 11px; cursor: pointer; align-self: flex-start; padding: 4px 0; font-weight: bold;">Reset Price Filter</button>
+            }
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Content Column: Product Listings Grid -->
+    <section>
+      @if (buyerService.isLoading) {
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px;">
+          @for (sk of [1, 2, 3, 4, 5, 6, 7, 8]; track sk) {
+            <div class="skeleton-card" style="border: 1px solid var(--border-light); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: white;">
+              <div class="skeleton-img" style="aspect-ratio: 1; background: #eee; border-radius: 8px; animation: pulse 1.5s infinite ease-in-out;"></div>
+              <div style="height: 14px; width: 85%; background: #eee; border-radius: 4px; animation: pulse 1.5s infinite ease-in-out; margin-top: 4px;"></div>
+              <div style="height: 18px; width: 45%; background: #eee; border-radius: 4px; animation: pulse 1.5s infinite ease-in-out;"></div>
+              <div style="height: 12px; width: 60%; background: #eee; border-radius: 4px; animation: pulse 1.5s infinite ease-in-out;"></div>
+            </div>
+          }
+        </div>
+      } @else {
+        @if (filteredProducts.length === 0) {
+          <div style="text-align: center; padding: 64px; color: var(--text-grey); background: white; border-radius: 12px; border: 1px solid var(--border-light);">
+            <div style="font-size: 64px; margin-bottom: 16px;">🔍</div>
+            <h3 style="font-size: 18px; color: var(--text-dark); margin-bottom: 8px;">No matching products found</h3>
+            <p style="font-size: 14px; color: var(--text-grey); margin: 0 0 20px;">Try adjusting or resetting your filter selections or start a new search.</p>
+            <button type="button" (click)="clearAllFilters()" style="background: var(--meesho-pink); color: white; border: none; height: 38px; border-radius: 6px; padding: 0 20px; font-weight: bold; cursor: pointer;">Clear All Filters</button>
+          </div>
+        } @else {
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px;">
+            @for (prod of infiniteProducts; track prod.id) {
+              <app-product-card [product]="prod"></app-product-card>
+            }
+          </div>
+        }
+      }
+    </section>
+  </div>
+</section>

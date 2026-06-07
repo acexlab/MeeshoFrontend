@@ -1,0 +1,113 @@
+<div class="orders-page">
+  <div class="page-header">
+    <div>
+      <h1>Process Orders</h1>
+      <p>Monitor customer checkout items, accept transactions, update tracking IDs, and download shipping labels.</p>
+    </div>
+    <button class="outline-btn" routerLink="/seller/dashboard">← Back to Dashboard</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-card">
+    <div class="search-box">
+      <input type="text" [(ngModel)]="searchQuery" placeholder="Search by order ID or customer name..." />
+    </div>
+    <div class="filter-actions">
+      <select [(ngModel)]="statusFilter">
+        <option value="All">All Orders</option>
+        <option value="Pending">Pending Action</option>
+        <option value="Confirmed">Confirmed</option>
+        <option value="Packed">Packed</option>
+        <option value="Shipped">Shipped</option>
+        <option value="Delivered">Delivered</option>
+        <option value="Cancelled">Cancelled</option>
+        <option value="Returned">Returned</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Orders Listing -->
+  <div class="table-card">
+    @if (filteredOrders.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">🛒</div>
+        <h3>No orders found</h3>
+        <p>You haven't received any orders matching your criteria yet.</p>
+      </div>
+    } @else {
+      <table class="orders-table">
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Customer</th>
+            <th>Items Placed</th>
+            <th>Final Amount</th>
+            <th>Order Date</th>
+            <th>Status</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ord of filteredOrders; track ord.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/seller/orders', ord.id]" class="order-link-id">
+                  <code>{{ ord.id }}</code>
+                </a>
+              </td>
+              <td>
+                <div class="cust-info">
+                  <strong>{{ ord.customerName }}</strong>
+                  <span class="addr-text">{{ ord.shippingAddress }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="items-summary-list">
+                  @for (item of ord.items; track item.productId) {
+                    <div class="item-line-preview">
+                      <img [src]="item.image" alt="" />
+                      <span>{{ item.productName }} <strong>× {{ item.quantity }}</strong></span>
+                    </div>
+                  }
+                </div>
+              </td>
+              <td><b class="price-val">Rs {{ ord.finalAmount | number }}</b></td>
+              <td>{{ ord.createdAt | date:'mediumDate' }}</td>
+              <td>
+                <span class="status-badge" [class.pending]="ord.status === 'Pending'"
+                      [class.confirmed]="ord.status === 'Confirmed'"
+                      [class.packed]="ord.status === 'Packed'"
+                      [class.shipped]="ord.status === 'Shipped'"
+                      [class.delivered]="ord.status === 'Delivered'"
+                      [class.cancelled]="ord.status === 'Cancelled'"
+                      [class.returned]="ord.status === 'Returned'">
+                  {{ ord.status }}
+                </span>
+              </td>
+              <td>
+                <div class="actions-cell">
+                  @if (ord.status === 'Pending') {
+                    <button class="action-btn text-purple" (click)="updateStatus(ord, 'Confirmed')">Confirm</button>
+                  }
+                  @if (ord.status === 'Confirmed') {
+                    <button class="action-btn text-purple" (click)="updateStatus(ord, 'Packed')">Pack</button>
+                  }
+                  @if (ord.status === 'Packed') {
+                    <button class="action-btn text-purple" (click)="updateStatus(ord, 'Shipped')">Ship (Create Airway Bill)</button>
+                  }
+                  @if (ord.status === 'Shipped') {
+                    <button class="action-btn" (click)="updateStatus(ord, 'Delivered')">Mark Delivered</button>
+                  }
+                  <button class="action-btn" (click)="printShippingLabel(ord)">
+                    {{ ord.labelPrinted ? 'Re-print Label' : 'Print Label' }}
+                  </button>
+                  <button class="action-btn" [routerLink]="['/seller/orders', ord.id]">Details</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</div>

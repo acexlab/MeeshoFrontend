@@ -1,0 +1,104 @@
+<div class="category-management-page">
+  <div class="page-header">
+    <div>
+      <h1>Category Manager</h1>
+      <p>Configure product catalog hierarchy, update parent/child relationships, and inspect list densities.</p>
+    </div>
+    <button class="outline-btn" routerLink="/admin/dashboard">← Back to Dashboard</button>
+  </div>
+
+  @if (errorMessage) {
+    <div class="error-banner">{{ errorMessage }}</div>
+  }
+
+  <div class="category-grid">
+    <!-- Left Column: Categories List -->
+    <div class="category-column">
+      <div class="card-panel">
+        <h3>Product Categories</h3>
+        <table class="category-table">
+          <thead>
+            <tr>
+              <th>Display Order</th>
+              <th>Category Name</th>
+              <th>Description</th>
+              <th style="text-align: center;">Products Count</th>
+              <th>Status</th>
+              <th style="text-align: right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cat of categories; track cat.id) {
+              <tr>
+                <td><code>#{{ cat.displayOrder }}</code></td>
+                <td>
+                  <strong style="color: #a7198d;">{{ cat.name }}</strong>
+                  @if (cat.parentCategoryId) {
+                    <div style="font-size: 11px; color: gray;">Subcategory</div>
+                  }
+                </td>
+                <td><small>{{ cat.description || 'No description' }}</small></td>
+                <td style="text-align: center;"><strong>{{ getProductsCount(cat.name) }}</strong></td>
+                <td>
+                  <span class="status-badge" [class.active-badge]="cat.status === 'Active'" [class.inactive-badge]="cat.status === 'Inactive'">
+                    {{ cat.status }}
+                  </span>
+                </td>
+                <td style="text-align: right;">
+                  <button class="action-btn text-red" (click)="deleteCategory(cat.id, cat.name)">Delete</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right Column: Add Category Form -->
+    <div class="category-column">
+      <div class="card-panel">
+        <h3>Create New Category</h3>
+        <form (submit)="$event.preventDefault(); saveCategory()" class="category-form">
+          <div class="form-group">
+            <label for="name">Category Name *</label>
+            <input type="text" id="name" name="name" [(ngModel)]="name" placeholder="e.g. Western Wear" required />
+          </div>
+
+          <div class="form-group">
+            <label for="parentCategory">Parent Category (optional)</label>
+            <select id="parentCategory" name="parentCategoryId" [(ngModel)]="parentCategoryId">
+              <option value="">None (Top Level)</option>
+              @for (c of categories; track c.id) {
+                @if (!c.parentCategoryId) {
+                  <option [value]="c.id">{{ c.name }}</option>
+                }
+              }
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="displayOrder">Display Order</label>
+              <input type="number" id="displayOrder" name="displayOrder" [(ngModel)]="displayOrder" min="1" />
+            </div>
+            
+            <div class="form-group">
+              <label for="status">Status</label>
+              <select id="status" name="status" [(ngModel)]="status">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" [(ngModel)]="description" placeholder="Short summary of items in this category" rows="3"></textarea>
+          </div>
+
+          <button type="submit" class="save-btn">Create Category</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
