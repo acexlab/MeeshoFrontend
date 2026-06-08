@@ -32,20 +32,20 @@
             @for (cp of coupons; track cp.code) {
               <tr>
                 <td><code>{{ cp.code }}</code></td>
-                <td><strong>{{ cp.type }}</strong></td>
+                <td><strong>{{ cp.discountPercent ? 'Percentage' : 'Flat' }}</strong></td>
                 <td>
-                  {{ cp.type === 'Percentage' ? cp.value + '%' : 'Rs ' + cp.value }}
+                  {{ cp.discountPercent ? cp.discountPercent + '%' : 'Rs ' + cp.discountAmount }}
                 </td>
-                <td>Rs {{ cp.minOrderAmount | number }}</td>
+                <td>Rs {{ cp.minOrderValue | number }}</td>
                 <td>{{ cp.expiryDate | date:'mediumDate' }}</td>
                 <td>
-                  <span class="status-badge" [class.active-badge]="cp.active" [class.inactive-badge]="!cp.active">
-                    {{ cp.active ? 'Active' : 'Disabled' }}
+                  <span class="status-badge" [class.active-badge]="cp.isActive" [class.inactive-badge]="!cp.isActive">
+                    {{ cp.isActive ? 'Active' : 'Disabled' }}
                   </span>
                 </td>
                 <td style="text-align: right;">
                   <button class="action-btn text-purple" (click)="toggleActive(cp)">
-                    {{ cp.active ? 'Disable' : 'Enable' }}
+                    {{ cp.isActive ? 'Disable' : 'Enable' }}
                   </button>
                   <button class="action-btn text-red" (click)="deleteCoupon(cp.code)">Delete</button>
                 </td>

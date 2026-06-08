@@ -2,8 +2,9 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../core/services/auth.service';
-import { DatabaseService } from '../../../core/services/database.service';
+import { AdminApiService, DashboardStats } from '../../../core/services/admin-api.service';
 import { Product, Order, Seller, User } from '../../../core/models/product.model';
+import { lastValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -13,56 +14,44 @@ import { Product, Order, Seller, User } from '../../../core/models/product.model
   styleUrl: './dashboard.component.css'
 })
 export class DashboardComponent {
+  stats: DashboardStats | null = null;
+  sellers: Seller[] = [];
+  products: any[] = [];
+
   constructor(
     readonly auth: AuthService,
-    private readonly db: DatabaseService
-  ) {}
-
-  get users(): User[] {
-    return this.db.getUsers();
+    private readonly adminApi: AdminApiService
+  ) {
+    this.loadData();
   }
 
-  get sellers(): Seller[] {
-    return this.db.getSellers();
+  async loadData() {
+    try {
+      const statsRes = await lastValueFrom(this.adminApi.getDashboardStats());
+      this.stats = statsRes.data;
+
+      const sellersRes = await lastValueFrom(this.adminApi.getSellers());
+      this.sellers = sellersRes.data;
+
+      const productsRes = await lastValueFrom(this.adminApi.getProducts());
+      this.products = productsRes.data;
+    } catch (e) {
+      console.error('Failed to load dashboard data', e);
+    }
   }
 
-  get products(): Product[] {
-    return this.db.getProducts();
-  }
-
-  get orders(): Order[] {
-    return this.db.getOrders();
-  }
-
-  // PLATFORM WIDGET METRICS
-  get totalUsers(): number {
-    return this.users.filter(u => u.role === 'Customer').length;
-  }
-
-  get totalSellers(): number {
-    return this.sellers.length;
-  }
-
-  get totalProducts(): number {
-    return this.products.length;
-  }
-
-  get totalOrders(): number {
-    return this.orders.length;
-  }
-
-  get platformRevenue(): number {
-    return this.orders
-      .filter(o => o.status !== 'Cancelled')
-      .reduce((sum, o) => sum + o.finalAmount, 0);
-  }
+  get totalUsers(): number { return this.stats?.totalUsers || 0; }
+  get totalSellers(): number { return this.stats?.totalSellers || 0; }
+  get totalProducts(): number { return this.stats?.totalProducts || 0; }
+  get totalOrders(): number { return this.stats?.totalOrders || 0; }
+  get platformRevenue(): number { return this.stats?.totalRevenue || 0; }
 
   get pendingSellerApprovals(): number {
     return this.sellers.filter(s => s.status === 'Pending').length;
   }
 
   get pendingProductApprovals(): number {
-    return this.products.filter(p => p.approvalStatus === 'Pending Approval').length;
+    return this.products.filter(p => !p.isApproved).length; // adjusted based on backend model
   }
 
   // CHARTS MATH
@@ -115,7 +104,7 @@ export class DashboardComponent {
     return this.sellers.filter(s => s.status === 'Pending').slice(0, 5);
   }
 
-  get pendingApprovalProducts(): Product[] {
-    return this.products.filter(p => p.approvalStatus === 'Pending Approval').slice(0, 5);
+  get pendingApprovalProducts(): any[] {
+    return this.products.filter(p => !p.isApproved).slice(0, 5);
   }
 }

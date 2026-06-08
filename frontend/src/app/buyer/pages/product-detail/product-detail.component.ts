@@ -9,7 +9,7 @@ import { Product } from '../../../core/models/product.model';
 @Component({
   selector: 'app-buyer-product-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './product-detail.component.html'
 })
 export class ProductDetailComponent implements OnInit {
@@ -25,13 +25,12 @@ export class ProductDetailComponent implements OnInit {
     this.route.paramMap.subscribe(params => {
       const idStr = params.get('id');
       if (idStr) {
-        const id = parseInt(idStr, 10);
         const allProds = this.db.getProducts();
-        const found = allProds.find(p => p.id === id);
+        const found = allProds.find(p => p.id.toString() === idStr);
         if (found) {
           this.product = found;
           this.buyerService.selectedProduct = found;
-          this.buyerService.loadReviews(id);
+          this.buyerService.loadReviews(found.id);
         }
       }
     });

@@ -3,8 +3,8 @@ import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../core/services/auth.service';
-import { DatabaseService } from '../../../core/services/database.service';
-import { Product, Warehouse } from '../../../core/models/product.model';
+import { SellerApiService } from '../../../core/services/seller-api.service';
+import { lastValueFrom } from 'rxjs';
 
 interface InventoryHistoryEntry {
   date: string;
@@ -32,97 +32,121 @@ export class InventoryComponent implements OnInit {
   // Mock inventory logs
   inventoryHistory: InventoryHistoryEntry[] = [];
 
+  productsList: any[] = [];
+  warehousesList: any[] = []; // Currently no backend support for warehouses
+
   constructor(
     readonly auth: AuthService,
-    private readonly db: DatabaseService
+    private readonly sellerApi: SellerApiService
   ) {}
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     this.seedInventoryHistory();
+    await this.loadProducts();
   }
 
-  get myProducts(): Product[] {
-    const seller = this.auth.currentSeller();
-    if (!seller) return [];
-    return this.db.getProducts().filter(p => p.supplier?.toLowerCase() === seller.shopName.toLowerCase());
+  async loadProducts() {
+    try {
+      const res = await lastValueFrom(this.sellerApi.getProducts());
+      this.productsList = res.data;
+    } catch (e) {
+      console.error('Failed to load products for inventory', e);
+    }
   }
 
-  get myWarehouses(): Warehouse[] {
-    const seller = this.auth.currentSeller();
-    if (!seller) return [];
-    return this.db.getWarehouses().filter(w => w.sellerId === seller.id);
+  get myProducts(): any[] {
+    return this.productsList;
   }
 
-  get filteredProducts(): Product[] {
+  get myWarehouses(): any[] {
+    return this.warehousesList;
+  }
+
+  get filteredProducts(): any[] {
     let list = [...this.myProducts];
     const search = this.searchQuery.trim().toLowerCase();
     if (search) {
-      list = list.filter(p => p.name.toLowerCase().includes(search) || p.sku?.toLowerCase().includes(search));
+      list = list.filter(p => p.name?.toLowerCase().includes(search) || p.variants?.[0]?.sku?.toLowerCase().includes(search));
     }
     return list;
   }
 
-  get lowStockProducts(): Product[] {
-    return this.myProducts.filter(p => (p.stock || 0) < 10);
+  get lowStockProducts(): any[] {
+    return this.myProducts.filter(p => (p.variants?.[0]?.stock || 0) < 10);
   }
 
-  updateStock(product: Product, amount: number): void {
-    const newStock = Math.max(0, (product.stock || 0) + amount);
-    product.stock = newStock;
-    this.db.saveProduct(product);
+  async updateStock(product: any, amount: number): Promise<void> {
+    const mainVariant = product.variants?.[0];
+    if (!mainVariant) {
+      alert('Product has no variants to update stock for.');
+      return;
+    }
 
-    // Append to logs
-    this.inventoryHistory.unshift({
-      date: new Date().toISOString(),
-      sku: product.sku || '',
-      name: product.name,
-      type: amount > 0 ? 'Stock In' : 'Stock Out',
-      quantity: Math.abs(amount),
-      remaining: newStock
-    });
-  }
+    const newStock = Math.max(0, (mainVariant.stock || 0) + amount);
+    
+    try {
+      await lastValueFrom(this.sellerApi.updateStock(mainVariant.id, newStock));
+      mainVariant.stock = newStock;
 
-  quickSetStock(product: Product, event: any): void {
-    const targetVal = Number(event.target.value);
-    if (targetVal >= 0) {
-      const prev = product.stock || 0;
-      product.stock = targetVal;
-      this.db.saveProduct(product);
-
+      // Append to logs
       this.inventoryHistory.unshift({
         date: new Date().toISOString(),
-        sku: product.sku || '',
+        sku: mainVariant.sku || '',
         name: product.name,
-        type: 'Audit',
-        quantity: targetVal - prev,
-        remaining: targetVal
+        type: amount > 0 ? 'Stock In' : 'Stock Out',
+        quantity: Math.abs(amount),
+        remaining: newStock
       });
+    } catch (e) {
+      alert('Failed to update stock via API.');
+    }
+  }
+
+  async quickSetStock(product: any, event: any): Promise<void> {
+    const targetVal = Number(event.target.value);
+    if (targetVal >= 0) {
+      const mainVariant = product.variants?.[0];
+      if (!mainVariant) return;
+
+      const prev = mainVariant.stock || 0;
+      try {
+        await lastValueFrom(this.sellerApi.updateStock(mainVariant.id, targetVal));
+        mainVariant.stock = targetVal;
+
+        this.inventoryHistory.unshift({
+          date: new Date().toISOString(),
+          sku: mainVariant.sku || '',
+          name: product.name,
+          type: 'Audit',
+          quantity: Math.abs(targetVal - prev),
+          remaining: targetVal
+        });
+      } catch (e) {
+        alert('Failed to update stock.');
+      }
     }
   }
 
   addWarehouse(): void {
     const name = this.newWarehouseName.trim();
     const loc = this.newWarehouseLoc.trim();
-    const seller = this.auth.currentSeller();
     
-    if (!name || !loc || !seller) {
+    if (!name || !loc) {
       this.warehouseError = 'Warehouse name and location are required.';
       return;
     }
 
-    const warehouse: Warehouse = {
+    this.warehousesList.push({
       id: `wh_${Date.now()}`,
-      sellerId: seller.id,
       name: name,
       location: loc,
       createdAt: new Date().toISOString()
-    };
+    });
 
-    this.db.saveWarehouse(warehouse);
     this.newWarehouseName = '';
     this.newWarehouseLoc = '';
     this.warehouseError = '';
-    alert('Warehouse successfully registered.');
+    alert('Warehouse successfully registered. (Mock implementation, backend unsupported).');
   }
 
   private seedInventoryHistory(): void {

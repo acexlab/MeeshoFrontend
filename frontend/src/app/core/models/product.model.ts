@@ -2,7 +2,7 @@ export type View = 'shop' | 'cart' | 'seller' | 'auth';
 export type SortKey = 'popular' | 'low' | 'high' | 'rating';
 
 export interface Product {
-  id: number;
+  id: string | number;
   name: string;
   category: string;
   price: number;
@@ -19,6 +19,7 @@ export interface Product {
   stock?: number;
   approvalStatus?: 'Draft' | 'Pending Approval' | 'Approved' | 'Rejected' | 'Inactive';
   variants?: string[];
+  variantId?: string;
   images?: string[];
   videos?: string[];
   warehouse?: string;
@@ -35,9 +36,10 @@ export interface User {
   id: string;
   email: string;
   phone: string;
-  role: 'Customer' | 'Seller' | 'Admin';
+  role: 'Customer' | 'Seller' | 'Admin' | 'SuperAdmin';
   name: string;
   status: 'Active' | 'Inactive' | 'Banned';
+  isEmailVerified: boolean;
   registeredAt: string;
 }
 
@@ -57,7 +59,7 @@ export interface Seller {
 }
 
 export interface OrderItem {
-  productId: number;
+  productId: string | number;
   productName: string;
   price: number;
   quantity: number;
@@ -135,7 +137,7 @@ export interface UserAddress {
 
 export interface ProductReview {
   id: string;
-  productId: number;
+  productId: string | number;
   userName: string;
   rating: number;
   comment: string;

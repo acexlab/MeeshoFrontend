@@ -2,8 +2,9 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { DatabaseService } from '../../../core/services/database.service';
+import { AdminApiService } from '../../../core/services/admin-api.service';
 import { Seller } from '../../../core/models/product.model';
+import { lastValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-admin-sellers',
@@ -16,18 +17,31 @@ export class SellersComponent {
   searchQuery = '';
   statusFilter = 'All';
 
-  constructor(private readonly db: DatabaseService) {}
+  sellersList: Seller[] = [];
+
+  constructor(private readonly adminApi: AdminApiService) {
+    this.loadSellers();
+  }
+
+  async loadSellers() {
+    try {
+      const res = await lastValueFrom(this.adminApi.getSellers());
+      this.sellersList = res.data;
+    } catch (e) {
+      console.error('Failed to load sellers', e);
+    }
+  }
 
   get sellers(): Seller[] {
-    return this.db.getSellers();
+    return this.sellersList;
   }
 
   get filteredSellers(): Seller[] {
-    let list = [...this.sellers];
+    let list = [...this.sellersList];
 
     const search = this.searchQuery.trim().toLowerCase();
     if (search) {
-      list = list.filter(s => s.shopName.toLowerCase().includes(search) || s.ownerName.toLowerCase().includes(search) || s.email.toLowerCase().includes(search));
+      list = list.filter(s => s.shopName?.toLowerCase().includes(search) || s.ownerName?.toLowerCase().includes(search) || s.email?.toLowerCase().includes(search));
     }
 
     if (this.statusFilter !== 'All') {
@@ -37,28 +51,13 @@ export class SellersComponent {
     return list;
   }
 
-  changeStatus(seller: Seller, status: Seller['status']): void {
-    seller.status = status;
-    this.db.saveSeller(seller);
-
-    // Notify seller
-    this.db.saveNotification({
-      id: `not_${Date.now()}`,
-      recipientId: seller.id,
-      type: 'Approval',
-      title: `Seller Account Status: ${status}`,
-      message: `Your seller account status has been updated to ${status} by the platform administrator.`,
-      read: false,
-      createdAt: new Date().toISOString()
-    });
-
-    // If approved, verify matching User record status is active
-    const user = this.db.getUsers().find(u => u.email === seller.email && u.role === 'Seller');
-    if (user) {
-      user.status = status === 'Suspended' ? 'Inactive' : 'Active';
-      this.db.saveUser(user);
+  async changeStatus(seller: Seller, status: Seller['status']): Promise<void> {
+    try {
+      await lastValueFrom(this.adminApi.updateSellerStatus(seller.id as string, status));
+      seller.status = status;
+      alert(`Seller account status updated to: ${status}`);
+    } catch (e) {
+      alert(`Failed to update seller status.`);
     }
-
-    alert(`Seller account status updated to: ${status}`);
   }
 }

@@ -2,7 +2,9 @@ import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { DatabaseService } from '../../core/services/database.service';
-import { Product, CartItem, Order, UserAddress, ProductReview, Coupon } from '../../core/models/product.model';
+import { User, Product, CartItem, Order, UserAddress, ProductReview, Coupon } from '../../core/models/product.model';
+import { HttpClient } from '@angular/common/http';
+import { lastValueFrom } from 'rxjs';
 import { popularMenu, ethnicMenu, westernMenu, menMenu, navItems, categories } from '../../core/data/meesho-ui.data';
 import type { MenuColumn } from '../../core/data/meesho-ui.data';
 
@@ -21,8 +23,12 @@ export class BuyerService {
   searchQuery = '';
 
   // Auth Forms
+  authMode: 'Login' | 'SignUp' | 'OTP' | 'ForgotPassword' | 'ResetPassword' = 'Login';
+  authFirstName = '';
+  authLastName = '';
   authEmail = '';
   authPassword = '';
+  authOtpCode = '';
   authRole: 'Customer' | 'Seller' | 'Admin' = 'Customer';
   authError = '';
 
@@ -30,10 +36,11 @@ export class BuyerService {
   cartItems: CartItem[] = [];
 
   // Wishlist, addresses, coupons, reviews
-  wishlistProductIds: number[] = [];
-  addresses: UserAddress[] = [];
-  selectedAddress: UserAddress | null = null;
-  showAddressForm = false;
+  wishlistProductIds: (number | string)[] = [];
+  public addresses: any[] = [];
+  public selectedAddress: any = null;
+  public showAddressForm = false;
+  public selectedPaymentMethod: 'COD' | 'Online' = 'COD';
   newAddress: Partial<UserAddress> = {
     name: '', phone: '', street: '', city: '', state: '', pincode: '', isDefault: false
   };
@@ -154,7 +161,8 @@ export class BuyerService {
   constructor(
     private readonly auth: AuthService,
     private readonly db: DatabaseService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly http: HttpClient
   ) {}
 
   init(): void {
@@ -233,6 +241,57 @@ export class BuyerService {
 
   saveCart(): void {
     localStorage.setItem('meesho_buyer_cart', JSON.stringify(this.cartItems));
+    this.syncCartToBackend();
+  }
+
+  private syncCartPromise: Promise<void> | null = null;
+
+  private async syncCartToBackend(): Promise<void> {
+    if (this.syncCartPromise) {
+      await this.syncCartPromise;
+      return;
+    }
+
+    this.syncCartPromise = this._executeSyncCartToBackend();
+    try {
+      await this.syncCartPromise;
+    } finally {
+      this.syncCartPromise = null;
+    }
+  }
+
+  private async _executeSyncCartToBackend(): Promise<void> {
+    try {
+      const token = localStorage.getItem('meesho_auth_token');
+      if (!token) return;
+      const headers = { headers: { Authorization: `Bearer ${token}` } };
+
+      await lastValueFrom(this.http.post<any>('/api/cart/clear', {}, headers));
+
+      // Fetch a valid product variant from the real backend to map frontend mock items
+      const catalogRes = await lastValueFrom(this.http.get<any>('/api/products'));
+      const backendProducts = catalogRes?.data?.products || [];
+      let defaultVariantId = null;
+      if (backendProducts.length > 0 && backendProducts[0].variants?.length > 0) {
+        defaultVariantId = backendProducts[0].variants[0].id;
+      }
+
+      for (const item of this.cartItems) {
+        const prod = this.db.getProducts().find(p => p.id.toString() === item.id.toString());
+        let variantId = prod?.variantId || item.variantId || defaultVariantId;
+        
+        if (variantId) {
+          await lastValueFrom(
+            this.http.post<any>('/api/cart/add', {
+              productVariantId: variantId,
+              quantity: item.quantity
+            }, headers)
+          );
+        }
+      }
+    } catch (e) {
+      console.error('Failed to sync cart to backend', e);
+    }
   }
 
   addToCart(product: Product, buyNow = false): void {
@@ -253,8 +312,8 @@ export class BuyerService {
     }
   }
 
-  removeFromCart(productId: number): void {
-    this.cartItems = this.cartItems.filter(item => item.id !== productId);
+  removeFromCart(productId: number | string): void {
+    this.cartItems = this.cartItems.filter(item => item.id.toString() !== productId.toString());
     this.saveCart();
   }
 
@@ -270,7 +329,7 @@ export class BuyerService {
     return this.cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
   }
 
-  checkout(): void {
+  async checkout(): Promise<void> {
     if (this.cartItems.length === 0) {
       return;
     }
@@ -279,123 +338,185 @@ export class BuyerService {
       this.selectedAddress = this.addresses[0];
     }
 
-    const shippingAddrStr = this.selectedAddress 
-      ? `${this.selectedAddress.street}, ${this.selectedAddress.city}, ${this.selectedAddress.state} - ${this.selectedAddress.pincode} (Tel: ${this.selectedAddress.phone})`
-      : '123 Test Street, Metro City, India';
+    if (!this.selectedAddress) {
+      this.showToast('Please select or add a delivery address before checkout.', 'danger');
+      return;
+    }
 
-    const sellers = this.db.getSellers();
-    
-    // We group items by supplier / seller
-    const sellerItemsMap = new Map<string, CartItem[]>();
-    this.cartItems.forEach(item => {
-      let sellerId = 'sel_naira'; // Default backup
-      const matchedSeller = sellers.find(s => s.shopName.toLowerCase() === item.supplier?.toLowerCase());
-      if (matchedSeller) {
-        sellerId = matchedSeller.id;
-      }
-      
-      const list = sellerItemsMap.get(sellerId) || [];
-      list.push(item);
-      sellerItemsMap.set(sellerId, list);
-    });
+    this.triggerLoading(1500);
 
-    const totalSub = this.cartTotalAmount;
+    try {
+      const token = localStorage.getItem('meesho_auth_token');
+      const headers = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
 
-    // Create an order for each seller group
-    let orderIndex = 1;
-    sellerItemsMap.forEach((items, sellerId) => {
-      const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-      
-      // Calculate coupon discount proportionally
-      let discount = 0;
-      if (this.appliedCoupon) {
-        if (this.appliedCoupon.type === 'Percentage') {
-          discount = Math.round(subtotal * (this.appliedCoupon.value / 100));
-        } else if (this.appliedCoupon.type === 'Flat') {
-          const proportion = subtotal / totalSub;
-          discount = Math.round(this.appliedCoupon.value * proportion);
-        } else {
-          discount = 0; // Free shipping
-        }
+      // Ensure cart is fully synced before checkout
+      await this.syncCartToBackend();
+
+      // Ensure there's a valid backend address by syncing the mock frontend address
+      const addrRes = await lastValueFrom(this.http.get<any>('/api/addresses', headers));
+      let backendAddressId = null;
+      if (addrRes?.data?.length > 0) {
+        backendAddressId = addrRes.data[0].id;
       } else {
-        // Default minor discount (15% off original price difference backup)
-        discount = Math.round(subtotal * 0.15);
+        // Create an address in backend matching the selected UI address
+        const newAddrPayload = {
+          name: this.selectedAddress.name || 'Default Name',
+          phone: this.selectedAddress.phone || '9999999999',
+          streetAddress: this.selectedAddress.street || 'Default Street',
+          city: this.selectedAddress.city || 'City',
+          state: this.selectedAddress.state || 'State',
+          pincode: this.selectedAddress.pincode || '000000',
+          addressType: 'Home',
+          isDefault: true
+        };
+        const createAddrRes = await lastValueFrom(this.http.post<any>('/api/addresses', newAddrPayload, headers));
+        backendAddressId = createAddrRes.data.id;
       }
 
-      const finalAmt = Math.max(0, subtotal - discount);
-
-      const order: Order = {
-        id: `ORD-${Date.now().toString().slice(-4)}-${orderIndex++}`,
-        userId: this.auth.currentUser()?.id || 'guest_user',
-        customerName: this.auth.currentUser()?.name || 'Walkin Customer',
-        items: items.map(i => ({
-          productId: i.id,
-          productName: i.name,
-          price: i.price,
-          quantity: i.quantity,
-          image: i.image,
-          sku: i.sku || `SKU-${i.id}`
-        })),
-        totalAmount: subtotal,
-        discount: discount,
-        finalAmount: finalAmt,
-        status: 'Pending',
-        sellerId: sellerId,
-        shippingAddress: shippingAddrStr,
-        createdAt: new Date().toISOString()
+      const payload = {
+        addressId: backendAddressId,
+        paymentMethod: this.selectedPaymentMethod,
+        couponCode: this.appliedCoupon?.code || null
       };
 
-      this.db.saveOrder(order);
+      const res = await lastValueFrom(this.http.post<any>('/api/orders', payload, headers));
 
-      // Create seller notifications
-      this.db.saveNotification({
-        id: `not_${Date.now()}_${orderIndex}`,
-        recipientId: sellerId,
-        type: 'Order',
-        title: 'New Order Received',
-        message: `You received order ${order.id} containing ${items.length} items. Total: Rs ${finalAmt}.`,
-        read: false,
-        createdAt: new Date().toISOString()
-      });
+      if (this.selectedPaymentMethod === 'Online') {
+        const orderId = res.data.id;
+        const razorpayOrderId = res.data.razorpayOrderId;
+        
+        const options = {
+          key: 'rzp_test_Sw4bXtDAB3TBaA', // Actual test key
+          amount: (this.cartTotalAmount - this.couponDiscount) * 100,
+          currency: 'INR',
+          name: 'Meesho Clone',
+          description: 'Order Payment',
+          order_id: razorpayOrderId,
+          handler: async (response: any) => {
+            try {
+              const verifyPayload = {
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpaySignature: response.razorpay_signature
+              };
+              
+              await lastValueFrom(this.http.post<any>(`/api/orders/${orderId}/verify-payment`, verifyPayload, headers));
+              this.completeCheckout();
+            } catch (err: any) {
+              const msg = err.error?.message || err.message || 'Payment verification failed';
+              this.showToast(msg, 'danger');
+            }
+          },
+          theme: { color: '#f43397' } // Meesho pink
+        };
+        
+        const rzp = new (window as any).Razorpay(options);
+        rzp.on('payment.failed', (response: any) => {
+          this.showToast(response.error.description || 'Payment failed', 'danger');
+        });
+        rzp.open();
+      } else {
+        this.completeCheckout();
+      }
+    } catch (e: any) {
+      const msg = e.error?.message || e.message || 'Failed to place order';
+      this.showToast(msg, 'danger');
+    }
+  }
 
-      // Deduct stock
-      items.forEach(cartItem => {
-        const prod = this.db.getProducts().find(p => p.id === cartItem.id);
-        if (prod && prod.stock !== undefined) {
-          prod.stock = Math.max(0, prod.stock - cartItem.quantity);
-          prod.orders = (prod.orders || 0) + cartItem.quantity;
-          this.db.saveProduct(prod);
-        }
-      });
-    });
-
-    // Clear cart & applied coupon
+  private completeCheckout() {
+    // Clear local cart state
     this.cartItems = [];
-    this.saveCart();
+    localStorage.removeItem('meesho_buyer_cart');
     this.removePromoCode();
-    this.loadBuyerOrders();
-    this.showToast('Order placed successfully! Checked out items will now show up in Seller/Admin dashboards.', 'success');
+    this.loadBuyerOrders(); // Refresh orders from backend
+    this.db.syncWithBackend(); // ensure fully synced
+    
+    this.showToast('Order placed successfully! Track your order in the Profile section.', 'success');
     this.router.navigate(['/']);
   }
 
   async authSubmit() {
     try {
       this.authError = '';
-      const user = await this.auth.login(this.authEmail, this.authPassword);
-      this.authEmail = '';
-      this.authPassword = '';
-      this.loadWishlist();
-      this.loadAddresses();
-      this.loadBuyerOrders();
-      if (user.role === 'Seller') {
-        this.router.navigate(['/seller/dashboard']);
-      } else if (user.role === 'Admin') {
-        this.router.navigate(['/admin/dashboard']);
+
+      if (this.authMode === 'SignUp') {
+        const user = await this.auth.registerCustomer(this.authFirstName, this.authLastName, this.authEmail, this.authPassword);
+        if (!user.isEmailVerified) {
+          this.authMode = 'OTP';
+          this.showToast('Please check your email for the OTP.', 'info');
+          return;
+        }
+      } else if (this.authMode === 'OTP') {
+        const user = await this.auth.verifyEmail(this.authEmail, this.authOtpCode);
+        this.completeAuthFlow(user);
+      } else if (this.authMode === 'ForgotPassword') {
+        await this.auth.forgotPassword(this.authEmail);
+        this.authMode = 'ResetPassword';
+        this.showToast('If the email is registered, a password reset OTP has been sent.', 'info');
+      } else if (this.authMode === 'ResetPassword') {
+        const payload = {
+          email: this.authEmail,
+          otpCode: this.authOtpCode,
+          newPassword: this.authPassword
+        };
+        await this.auth.resetPassword(payload);
+        this.showToast('Password has been successfully reset. Please login.', 'success');
+        this.authMode = 'Login';
+        this.authPassword = '';
+        this.authOtpCode = '';
       } else {
-        this.router.navigate(['/']);
+        // Login mode
+        const user = await this.auth.login(this.authEmail, this.authPassword);
+        if (!user.isEmailVerified) {
+          await this.auth.resendOtp(this.authEmail);
+          this.authMode = 'OTP';
+          this.showToast('Your email is not verified. A new OTP has been sent.', 'info');
+          return;
+        }
+        this.completeAuthFlow(user);
       }
     } catch (e: any) {
-      this.authError = e.message || 'Login failed';
+      if (e.error?.errors) {
+        this.authError = Object.values(e.error.errors).flat().join(' ');
+      } else {
+        this.authError = e.error?.message || e.message || 'Authentication failed';
+      }
+    }
+  }
+
+  toggleAuthMode() {
+    this.authMode = this.authMode === 'Login' ? 'SignUp' : 'Login';
+    this.authError = '';
+    this.authOtpCode = '';
+    this.authPassword = '';
+  }
+
+  async resendOtp() {
+    try {
+      await this.auth.resendOtp(this.authEmail);
+      this.showToast('A new OTP has been sent to your email.', 'success');
+    } catch (e: any) {
+      this.showToast('Failed to resend OTP.', 'danger');
+    }
+  }
+
+  private completeAuthFlow(user: User) {
+    this.authEmail = '';
+    this.authPassword = '';
+    this.authFirstName = '';
+    this.authLastName = '';
+    this.authOtpCode = '';
+    this.authMode = 'Login';
+    this.loadWishlist();
+    this.loadAddresses();
+    this.loadBuyerOrders();
+    if (user.role === 'Seller') {
+      this.router.navigate(['/seller/dashboard']);
+    } else if (user.role === 'Admin' || user.role === 'SuperAdmin') {
+      this.router.navigate(['/admin/dashboard']);
+    } else {
+      this.router.navigate(['/']);
     }
   }
 
@@ -444,11 +565,11 @@ export class BuyerService {
     }
   }
 
-  isInWishlist(productId: number): boolean {
-    return this.wishlistProductIds.includes(productId);
+  isInWishlist(productId: number | string): boolean {
+    return this.wishlistProductIds.some(id => id.toString() === productId.toString());
   }
 
-  toggleWishlist(productId: number, event?: Event): void {
+  async toggleWishlist(productId: number | string, event?: Event): Promise<void> {
     if (event) {
       event.stopPropagation();
     }
@@ -458,19 +579,42 @@ export class BuyerService {
       this.router.navigate(['/auth']);
       return;
     }
-    if (this.isInWishlist(productId)) {
-      this.wishlistProductIds = this.wishlistProductIds.filter(id => id !== productId);
-      this.showToast('Item removed from wishlist.');
-    } else {
-      this.wishlistProductIds.push(productId);
-      this.showToast('Item added to wishlist!');
+
+    const token = localStorage.getItem('meesho_auth_token');
+    if (!token) return;
+
+    try {
+      // API call to toggle
+      const headers = { headers: { Authorization: `Bearer ${token}` } };
+      // Check if ID is guid format
+      const isGuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId.toString());
+      
+      if (isGuid) {
+        await lastValueFrom(this.http.post(`/api/wishlist/toggle/${productId}`, {}, headers));
+      }
+
+      // Local state update
+      const pIdStr = productId.toString();
+      const inWishlist = this.wishlistProductIds.some(id => id.toString() === pIdStr);
+
+      if (inWishlist) {
+        this.wishlistProductIds = this.wishlistProductIds.filter(id => id.toString() !== pIdStr);
+        this.showToast('Item removed from wishlist.');
+      } else {
+        this.wishlistProductIds.push(productId as number); // we keep type compatibility
+        this.showToast('Item added to wishlist!');
+      }
+
+      // We still save locally for fallback
+      this.db.saveWishlist(user.id, this.wishlistProductIds);
+    } catch (e: any) {
+      this.showToast('Failed to sync wishlist.', 'danger');
     }
-    this.db.saveWishlist(user.id, this.wishlistProductIds);
   }
 
   get wishlistProducts(): Product[] {
     const all = this.db.getProducts();
-    return all.filter(p => this.wishlistProductIds.includes(p.id));
+    return all.filter(p => this.wishlistProductIds.some(wId => wId.toString() === p.id.toString()));
   }
 
   // --- ADDRESSES ---
@@ -574,11 +718,11 @@ export class BuyerService {
   }
 
   // --- REVIEWS ---
-  loadReviews(productId: number): void {
+  loadReviews(productId: number | string): void {
     this.productReviews = this.db.getReviews(productId);
   }
 
-  submitReview(productId: number): void {
+  async submitReview(productId: number | string): Promise<void> {
     const user = this.auth.currentUser();
     const userName = user ? user.name : 'Anonymous Buyer';
 
@@ -587,34 +731,50 @@ export class BuyerService {
       return;
     }
 
-    const review: ProductReview = {
-      id: `rev_${Date.now()}`,
-      productId: productId,
-      userName: userName,
-      rating: this.newReviewRating,
-      comment: this.newReviewComment,
-      createdAt: new Date().toISOString()
-    };
+    try {
+      const token = localStorage.getItem('meesho_auth_token');
+      const isGuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId.toString());
+      if (token && isGuid) {
+        const headers = { headers: { Authorization: `Bearer ${token}` } };
+        await lastValueFrom(this.http.post('/api/reviews', {
+          productId: productId.toString(),
+          rating: this.newReviewRating,
+          comment: this.newReviewComment,
+          images: []
+        }, headers));
+      }
 
-    this.db.saveReview(review);
-    this.loadReviews(productId);
-    this.newReviewComment = '';
-    this.newReviewRating = 5;
-    this.showToast('Review submitted successfully!');
+      const review: ProductReview = {
+        id: `rev_${Date.now()}`,
+        productId: productId,
+        userName: userName,
+        rating: this.newReviewRating,
+        comment: this.newReviewComment,
+        createdAt: new Date().toISOString()
+      };
 
-    // Re-calculate product ratings dynamically
-    const pList = this.db.getProducts();
-    const pMatch = pList.find(p => p.id === productId);
-    if (pMatch) {
-      const pReviews = this.db.getReviews(productId);
-      const totalR = pReviews.reduce((sum, r) => sum + r.rating, 0);
-      pMatch.rating = parseFloat((totalR / pReviews.length).toFixed(1));
-      pMatch.reviews = pReviews.length;
-      this.db.saveProduct(pMatch);
+      this.db.saveReview(review);
+      this.loadReviews(productId as number);
+      this.newReviewComment = '';
+      this.newReviewRating = 5;
+      this.showToast('Review submitted successfully!');
+
+      // Re-calculate product ratings dynamically
+      const pList = this.db.getProducts();
+      const pMatch = pList.find(p => p.id.toString() === productId.toString());
+      if (pMatch) {
+        const pReviews = this.db.getReviews(productId as number);
+        const totalR = pReviews.reduce((sum, r) => sum + r.rating, 0);
+        pMatch.rating = parseFloat((totalR / pReviews.length).toFixed(1));
+        pMatch.reviews = pReviews.length;
+        this.db.saveProduct(pMatch);
+      }
+    } catch (e: any) {
+      this.showToast('Failed to submit review.', 'danger');
     }
   }
 
-  getAverageRating(productId: number): number {
+  getAverageRating(productId: number | string): number {
     const revs = this.db.getReviews(productId);
     if (revs.length === 0) return 4.0;
     return parseFloat((revs.reduce((sum, r) => sum + r.rating, 0) / revs.length).toFixed(1));

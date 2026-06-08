@@ -3,8 +3,8 @@ import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../core/services/auth.service';
-import { DatabaseService } from '../../../core/services/database.service';
-import { Product } from '../../../core/models/product.model';
+import { SellerApiService } from '../../../core/services/seller-api.service';
+import { lastValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-seller-product-create',
@@ -39,12 +39,13 @@ export class ProductCreateComponent implements OnInit {
 
   constructor(
     private readonly auth: AuthService,
-    private readonly db: DatabaseService,
+    private readonly sellerApi: SellerApiService,
     private readonly router: Router
   ) {}
 
   ngOnInit(): void {
-    this.categoriesList = this.db.getCategories().map(c => c.name);
+    // Categories should theoretically come from an API, but for now we hardcode or keep generic
+    this.categoriesList = ['Sarees', 'Kurtis', 'Jewellery', 'Dresses', 'Menswear', 'Electronics', 'Home'];
     // Generate mock SKU
     this.sku = `MSH-${Date.now().toString().slice(-6)}`;
   }
@@ -117,60 +118,31 @@ export class ProductCreateComponent implements OnInit {
     }
   }
 
-  handleSubmit(status: 'Draft' | 'Pending Approval'): void {
+  async handleSubmit(status: 'Draft' | 'Pending Approval'): Promise<void> {
     if (!this.name || !this.price) {
       this.errorMessage = 'Product name and price are required fields.';
       window.scrollTo(0, 0);
       return;
     }
 
-    const seller = this.auth.currentSeller();
-    if (!seller) {
-      this.errorMessage = 'No active seller session found.';
-      return;
-    }
-
     this.loading = true;
     try {
-      const newProduct: Product = {
-        id: Date.now(),
+      const isApproved = status === 'Pending Approval' ? false : false; // Backend controls approval, but seller requests it
+
+      const request = {
         name: this.name,
-        category: this.category,
-        price: Number(this.price),
-        originalPrice: Number(this.originalPrice || (this.price * 1.5)),
-        rating: 0,
-        reviews: 0,
-        orders: 0,
-        image: this.images[0] || 'https://images.unsplash.com/photo-1607083206968-13611e3d76db?auto=format&fit=crop&w=500&q=80',
-        badge: 'New Item',
-        color: '#a7198d',
-        supplier: seller.shopName,
+        description: this.description || this.name,
+        brand: this.brand || 'No Brand',
+        categoryName: this.category,
         sku: this.sku || `MSH-${Date.now().toString().slice(-6)}`,
+        price: Number(this.price),
+        mrp: Number(this.originalPrice || (this.price * 1.5)),
         stock: Number(this.stock),
-        approvalStatus: status,
-        variants: this.variantsInput ? this.variantsInput.split(',').map(v => v.trim()).filter(Boolean) : ['Free Size'],
         images: this.images.length > 0 ? this.images : ['https://images.unsplash.com/photo-1607083206968-13611e3d76db?auto=format&fit=crop&w=500&q=80'],
-        videos: [],
-        warehouse: seller.address ? 'Pickup Location' : 'Bengaluru FC',
-        description: this.description,
-        brand: this.brand || seller.shopName,
-        tags: this.tagsInput ? this.tagsInput.split(',').map(t => t.trim()).filter(Boolean) : [this.category.toLowerCase()]
+        isApproved: false // Always false initially when created by seller
       };
 
-      this.db.saveProduct(newProduct);
-
-      // Create system/admin notification
-      if (status === 'Pending Approval') {
-        this.db.saveNotification({
-          id: `not_${Date.now()}`,
-          recipientId: 'admin',
-          type: 'Product',
-          title: 'Product Review Required',
-          message: `${seller.shopName} added a new product: ${this.name}. Requires approval.`,
-          read: false,
-          createdAt: new Date().toISOString()
-        });
-      }
+      await lastValueFrom(this.sellerApi.addProduct(request as any));
 
       alert(status === 'Draft' ? 'Product saved as Draft.' : 'Product submitted for admin approval.');
       this.router.navigate(['/seller/products']);
