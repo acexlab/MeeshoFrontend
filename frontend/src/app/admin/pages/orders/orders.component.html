@@ -53,16 +53,16 @@
             <tr>
               <td>
                 <a [routerLink]="['/admin/orders', ord.id]" class="order-link-id">
-                  <code>{{ ord.id }}</code>
+                  <code>{{ ord.id.slice(0, 8) }}...</code>
                 </a>
               </td>
               <td><strong>{{ ord.customerName }}</strong></td>
               <td>
-                <a [routerLink]="['/admin/sellers', ord.sellerId]" class="seller-link-text">
-                  {{ ord.sellerId }}
-                </a>
+                <span class="seller-link-text">
+                  N/A
+                </span>
               </td>
-              <td>{{ ord.items.length }} items</td>
+              <td>-</td>
               <td><b class="price-val">Rs {{ ord.finalAmount | number }}</b></td>
               <td>
                 <span class="status-badge" [class.pending]="ord.status === 'Pending'"
@@ -73,7 +73,7 @@
                       [class.cancelled]="ord.status === 'Cancelled'"
                       [class.returned]="ord.status === 'Returned'"
                       [class.refunded]="ord.status === 'Refunded'">
-                  {{ ord.status }}
+                  {{ ord.status || 'Pending' }}
                 </span>
               </td>
               <td>

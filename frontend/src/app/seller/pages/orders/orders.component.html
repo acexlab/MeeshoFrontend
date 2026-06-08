@@ -52,50 +52,48 @@
             <tr>
               <td>
                 <a [routerLink]="['/seller/orders', ord.id]" class="order-link-id">
-                  <code>{{ ord.id }}</code>
+                  <code>{{ ord.id.slice(0, 8) }}...</code>
                 </a>
               </td>
               <td>
                 <div class="cust-info">
-                  <strong>{{ ord.customerName }}</strong>
-                  <span class="addr-text">{{ ord.shippingAddress }}</span>
+                  <strong>Hidden</strong>
+                  <span class="addr-text">Hidden</span>
                 </div>
               </td>
               <td>
                 <div class="items-summary-list">
-                  @for (item of ord.items; track item.productId) {
-                    <div class="item-line-preview">
-                      <img [src]="item.image" alt="" />
-                      <span>{{ item.productName }} <strong>× {{ item.quantity }}</strong></span>
-                    </div>
-                  }
+                  <div class="item-line-preview">
+                    <img [src]="ord.firstItemImageUrl || 'assets/placeholder.jpg'" alt="" />
+                    <span>{{ ord.firstItemName }} @if (ord.totalItems > 1) { <strong>+ {{ ord.totalItems - 1 }} more</strong> }</span>
+                  </div>
                 </div>
               </td>
-              <td><b class="price-val">Rs {{ ord.finalAmount | number }}</b></td>
-              <td>{{ ord.createdAt | date:'mediumDate' }}</td>
+              <td><b class="price-val">Rs {{ ord.grandTotal | number }}</b></td>
+              <td>{{ ord.orderDate | date:'mediumDate' }}</td>
               <td>
-                <span class="status-badge" [class.pending]="ord.status === 'Pending'"
-                      [class.confirmed]="ord.status === 'Confirmed'"
-                      [class.packed]="ord.status === 'Packed'"
-                      [class.shipped]="ord.status === 'Shipped'"
-                      [class.delivered]="ord.status === 'Delivered'"
-                      [class.cancelled]="ord.status === 'Cancelled'"
-                      [class.returned]="ord.status === 'Returned'">
-                  {{ ord.status }}
+                <span class="status-badge" [class.pending]="ord.orderStatus === 'Pending'"
+                      [class.confirmed]="ord.orderStatus === 'Confirmed'"
+                      [class.packed]="ord.orderStatus === 'Packed'"
+                      [class.shipped]="ord.orderStatus === 'Shipped'"
+                      [class.delivered]="ord.orderStatus === 'Delivered'"
+                      [class.cancelled]="ord.orderStatus === 'Cancelled'"
+                      [class.returned]="ord.orderStatus === 'Returned'">
+                  {{ ord.orderStatus }}
                 </span>
               </td>
               <td>
                 <div class="actions-cell">
-                  @if (ord.status === 'Pending') {
+                  @if (ord.orderStatus === 'Pending') {
                     <button class="action-btn text-purple" (click)="updateStatus(ord, 'Confirmed')">Confirm</button>
                   }
-                  @if (ord.status === 'Confirmed') {
+                  @if (ord.orderStatus === 'Confirmed') {
                     <button class="action-btn text-purple" (click)="updateStatus(ord, 'Packed')">Pack</button>
                   }
-                  @if (ord.status === 'Packed') {
+                  @if (ord.orderStatus === 'Packed') {
                     <button class="action-btn text-purple" (click)="updateStatus(ord, 'Shipped')">Ship (Create Airway Bill)</button>
                   }
-                  @if (ord.status === 'Shipped') {
+                  @if (ord.orderStatus === 'Shipped') {
                     <button class="action-btn" (click)="updateStatus(ord, 'Delivered')">Mark Delivered</button>
                   }
                   <button class="action-btn" (click)="printShippingLabel(ord)">

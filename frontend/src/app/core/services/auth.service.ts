@@ -1,6 +1,8 @@
 import { Injectable, signal, computed } from '@angular/core';
 import { DatabaseService } from './database.service';
 import { User, Seller } from '../models/product.model';
+import { HttpClient } from '@angular/common/http';
+import { lastValueFrom } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -13,9 +15,12 @@ export class AuthService {
   readonly isAuthenticated = computed(() => this.currentUser() !== null);
   readonly isCustomer = computed(() => this.currentUser()?.role === 'Customer');
   readonly isSeller = computed(() => this.currentUser()?.role === 'Seller');
-  readonly isAdmin = computed(() => this.currentUser()?.role === 'Admin');
+  readonly isAdmin = computed(() => this.currentUser()?.role === 'Admin' || this.currentUser()?.role === 'SuperAdmin');
 
-  constructor(private readonly db: DatabaseService) {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly http: HttpClient
+  ) {
     this.autoRestoreSession();
   }
 
@@ -23,165 +28,235 @@ export class AuthService {
     const token = localStorage.getItem('meesho_auth_token');
     const role = localStorage.getItem('meesho_auth_role') as User['role'];
     const email = localStorage.getItem('meesho_auth_email');
+    const userId = localStorage.getItem('meesho_auth_userId');
 
-    if (token && role && email) {
-      const user = this.db.getUsers().find(u => u.email === email && u.role === role);
-      if (user) {
-        if (user.status === 'Banned' || user.status === 'Inactive') {
-          this.logout();
-          return;
-        }
-        this.currentUser.set(user);
-        if (role === 'Seller') {
-          const seller = this.db.getSellers().find(s => s.email === email);
-          if (seller) {
-            this.currentSeller.set(seller);
-          }
-        }
+    if (token && role && email && userId) {
+      const user: User = {
+        id: userId,
+        email: email,
+        phone: '',
+        role: role,
+        name: (role === 'Admin' || role === 'SuperAdmin') ? 'Platform Administrator' : 'Meesho User',
+        status: 'Active',
+        isEmailVerified: localStorage.getItem('meesho_auth_isEmailVerified') === 'true',
+        registeredAt: new Date().toISOString()
+      };
+      this.currentUser.set(user);
+
+      if (role === 'Seller') {
+        const seller: Seller = {
+          id: userId,
+          email: email,
+          phone: '',
+          ownerName: 'Meesho Seller',
+          shopName: 'My Store',
+          status: 'Approved',
+          documentsUploaded: true,
+          registeredAt: new Date().toISOString()
+        };
+        this.currentSeller.set(seller);
       }
+      setTimeout(() => this.db.syncWithBackend(), 100);
     }
   }
 
-  login(email: string, password: string, role?: User['role']): Promise<User> {
-    return new Promise((resolve, reject) => {
-      // For testing/mocking purposes:
-      // We check our database users
-      const emailLower = email.trim().toLowerCase();
-      let user = this.db.getUsers().find(u => u.email === emailLower && (!role || u.role === role));
-      if (!user) {
-        user = this.db.getUsers().find(u => u.email === emailLower);
-      }
+  async login(email: string, password: string, role?: User['role']): Promise<User> {
+    try {
+      const response = await lastValueFrom(
+        this.http.post<any>('/api/auth/login', { email, password })
+      );
 
-      if (!user) {
-        reject(new Error('Account not found for the provided email.'));
-        return;
-      }
+      const authData = response.data;
+      const user: User = {
+        id: authData.userId,
+        email: authData.email,
+        phone: '',
+        role: authData.role,
+        name: `${authData.firstName} ${authData.lastName}`,
+        status: 'Active',
+        isEmailVerified: authData.isEmailVerified,
+        registeredAt: new Date().toISOString()
+      };
 
-      if (user.status === 'Banned') {
-        reject(new Error('This account has been banned by the administrator.'));
-        return;
-      }
-
-      if (user.status === 'Inactive') {
-        reject(new Error('This account is inactive. Please contact support.'));
-        return;
-      }
-
-      // Simple password check (seller password matches input)
-      // Since it's a frontend mock, we allow 'password' or any match if password check passes.
-      // If the email is admin@meesho.com, password must be admin123
-      if (emailLower === 'admin@meesho.com' && password !== 'admin123') {
-        reject(new Error('Invalid password for administrator.'));
-        return;
-      }
-
-      if (emailLower === 'seller@meesho.com' && password !== 'seller123') {
-        reject(new Error('Invalid password for seller.'));
-        return;
-      }
-
-      const userRole = user.role;
-
-      // Session save
-      const mockToken = `mock-jwt-token-${user.id}-${Date.now()}`;
-      localStorage.setItem('meesho_auth_token', mockToken);
-      localStorage.setItem('meesho_auth_role', userRole);
-      localStorage.setItem('meesho_auth_email', user.email);
-      localStorage.setItem('meesho_auth_userId', user.id);
-      localStorage.setItem('meesho_auth_refreshToken', `mock-refresh-${user.id}`);
+      localStorage.setItem('meesho_auth_token', authData.accessToken);
+      localStorage.setItem('meesho_auth_role', authData.role);
+      localStorage.setItem('meesho_auth_email', authData.email);
+      localStorage.setItem('meesho_auth_userId', authData.userId);
+      localStorage.setItem('meesho_auth_refreshToken', authData.refreshToken);
+      localStorage.setItem('meesho_auth_isEmailVerified', authData.isEmailVerified ? 'true' : 'false');
 
       this.currentUser.set(user);
 
-      if (userRole === 'Seller') {
-        const seller = this.db.getSellers().find(s => s.email === emailLower);
-        if (seller) {
+      if (authData.role === 'Seller') {
+        try {
+          const storeRes = await lastValueFrom(
+            this.http.get<any>('/api/seller/store', {
+              headers: { Authorization: `Bearer ${authData.accessToken}` }
+            })
+          );
+          const storeData = storeRes.data;
+          const seller: Seller = {
+            id: authData.userId,
+            email: authData.email,
+            phone: '',
+            ownerName: `${authData.firstName} ${authData.lastName}`,
+            shopName: storeData?.storeName || 'My Store',
+            gstNumber: storeData?.gstNumber || '',
+            status: 'Approved',
+            documentsUploaded: true,
+            registeredAt: new Date().toISOString()
+          };
           this.currentSeller.set(seller);
-        } else {
-          // If seller object doesn't exist, create a shell
-          const newSeller: Seller = {
-            id: `sel_${user.id}`,
-            email: user.email,
-            phone: user.phone,
-            ownerName: user.name,
+          this.db.saveSeller(seller);
+        } catch (err) {
+          const seller: Seller = {
+            id: authData.userId,
+            email: authData.email,
+            phone: '',
+            ownerName: `${authData.firstName} ${authData.lastName}`,
             shopName: 'My Store',
-            status: 'Pending',
+            status: 'Approved',
             documentsUploaded: false,
             registeredAt: new Date().toISOString()
           };
-          this.db.saveSeller(newSeller);
-          this.currentSeller.set(newSeller);
+          this.currentSeller.set(seller);
+          this.db.saveSeller(seller);
         }
       }
 
-      resolve(user);
-    });
+      this.db.syncWithBackend();
+      return user;
+    } catch (e: any) {
+      const errMsg = e.error?.message || e.message || 'Login failed';
+      throw new Error(errMsg);
+    }
   }
 
-  registerSeller(payload: {
-    email: string;
-    phone: string;
-    ownerName: string;
-    shopName: string;
-    password?: string;
-  }): Promise<User> {
-    return new Promise((resolve, reject) => {
-      const emailLower = payload.email.trim().toLowerCase();
-      const users = this.db.getUsers();
 
-      if (users.some(u => u.email === emailLower && u.role === 'Seller')) {
-        reject(new Error('A seller with this email is already registered.'));
-        return;
-      }
+  async registerSeller(payload: any): Promise<void> {
+    try {
+      const response = await lastValueFrom(
+        this.http.post<any>('/api/auth/register', {
+          firstName: payload.ownerName.split(' ')[0] || 'Seller',
+          lastName: payload.ownerName.split(' ').slice(1).join(' ') || 'User',
+          email: payload.email,
+          password: payload.password,
+          roleName: 'Seller'
+        })
+      );
 
-      const userId = `user_${Date.now()}`;
-      const newUser: User = {
-        id: userId,
-        email: emailLower,
+      const authData = response.data;
+      const user: User = {
+        id: authData.userId,
+        email: authData.email,
         phone: payload.phone,
         role: 'Seller',
         name: payload.ownerName,
         status: 'Active',
+        isEmailVerified: authData.isEmailVerified,
         registeredAt: new Date().toISOString()
       };
-      
-      const newSeller: Seller = {
-        id: `sel_${userId}`,
-        email: emailLower,
+
+      localStorage.setItem('meesho_auth_token', authData.accessToken);
+      localStorage.setItem('meesho_auth_role', 'Seller');
+      localStorage.setItem('meesho_auth_email', authData.email);
+      localStorage.setItem('meesho_auth_userId', authData.userId);
+      localStorage.setItem('meesho_auth_refreshToken', authData.refreshToken);
+      localStorage.setItem('meesho_auth_isEmailVerified', authData.isEmailVerified ? 'true' : 'false');
+
+      this.currentUser.set(user);
+
+      const headers = { headers: { Authorization: `Bearer ${authData.accessToken}` } };
+      await lastValueFrom(
+        this.http.put<any>('/api/seller/store', {
+          storeName: payload.shopName,
+          gstNumber: payload.gstNumber,
+          pickupAddress: payload.address
+        }, headers)
+      );
+
+      const seller: Seller = {
+        id: authData.userId,
+        email: authData.email,
         phone: payload.phone,
         ownerName: payload.ownerName,
         shopName: payload.shopName,
-        status: 'Pending', // Pending approval by Admin
-        documentsUploaded: false,
+        gstNumber: payload.gstNumber,
+        panNumber: payload.panNumber,
+        bankAccount: payload.bankAccount,
+        address: payload.address,
+        status: 'Pending',
+        documentsUploaded: true,
         registeredAt: new Date().toISOString()
       };
+      this.currentSeller.set(seller);
+      
+    } catch (e) {
+      console.error('Failed to register seller via API:', e);
+      throw e;
+    }
+  }
 
-      this.db.saveUser(newUser);
-      this.db.saveSeller(newSeller);
+  async registerCustomer(firstName: string, lastName: string, email: string, password: string): Promise<User> {
+    const response = await lastValueFrom(
+      this.http.post<any>('/api/auth/register', {
+        firstName,
+        lastName,
+        email,
+        password,
+        roleName: 'Customer'
+      })
+    );
+    const authData = response.data;
+    const user: User = {
+      id: authData.userId,
+      email: authData.email,
+      phone: '',
+      role: authData.role,
+      name: `${authData.firstName} ${authData.lastName}`,
+      status: 'Active',
+      isEmailVerified: authData.isEmailVerified,
+      registeredAt: new Date().toISOString()
+    };
+    localStorage.setItem('meesho_auth_token', authData.accessToken);
+    localStorage.setItem('meesho_auth_role', authData.role);
+    localStorage.setItem('meesho_auth_email', authData.email);
+    localStorage.setItem('meesho_auth_userId', authData.userId);
+    localStorage.setItem('meesho_auth_refreshToken', authData.refreshToken);
+    localStorage.setItem('meesho_auth_isEmailVerified', authData.isEmailVerified ? 'true' : 'false');
+    this.currentUser.set(user);
+    return user;
+  }
 
-      // Save admin notification about new seller registration
-      this.db.saveNotification({
-        id: `not_${Date.now()}`,
-        recipientId: 'admin',
-        type: 'Approval',
-        title: 'New Seller Registration',
-        message: `${payload.shopName} (Owner: ${payload.ownerName}) registered. Requires approval.`,
-        read: false,
-        createdAt: new Date().toISOString()
-      });
+  async verifyEmail(email: string, otpCode: string): Promise<User> {
+    const response = await lastValueFrom(
+      this.http.post<any>('/api/auth/verify-email', { emailOrPhone: email, otpCode })
+    );
+    const authData = response.data;
+    const user: User = {
+      id: authData.userId,
+      email: authData.email,
+      phone: '',
+      role: authData.role,
+      name: `${authData.firstName} ${authData.lastName}`,
+      status: 'Active',
+      isEmailVerified: authData.isEmailVerified,
+      registeredAt: new Date().toISOString()
+    };
+    localStorage.setItem('meesho_auth_token', authData.accessToken);
+    localStorage.setItem('meesho_auth_role', authData.role);
+    localStorage.setItem('meesho_auth_email', authData.email);
+    localStorage.setItem('meesho_auth_userId', authData.userId);
+    localStorage.setItem('meesho_auth_refreshToken', authData.refreshToken);
+    localStorage.setItem('meesho_auth_isEmailVerified', authData.isEmailVerified ? 'true' : 'false');
+    this.currentUser.set(user);
+    return user;
+  }
 
-      // Automatically log them in
-      const mockToken = `mock-jwt-token-${userId}-${Date.now()}`;
-      localStorage.setItem('meesho_auth_token', mockToken);
-      localStorage.setItem('meesho_auth_role', 'Seller');
-      localStorage.setItem('meesho_auth_email', emailLower);
-      localStorage.setItem('meesho_auth_userId', userId);
-      localStorage.setItem('meesho_auth_refreshToken', `mock-refresh-${userId}`);
-
-      this.currentUser.set(newUser);
-      this.currentSeller.set(newSeller);
-
-      resolve(newUser);
-    });
+  async resendOtp(email: string): Promise<void> {
+    await lastValueFrom(
+      this.http.post<any>('/api/auth/send-otp', { emailOrPhone: email })
+    );
   }
 
   logout(): void {
@@ -200,12 +275,32 @@ export class AuthService {
     this.currentSeller.set(seller);
   }
 
-  refreshToken(): Promise<string> {
-    return new Promise((resolve) => {
-      const userId = localStorage.getItem('meesho_auth_userId') || 'guest';
-      const mockToken = `mock-jwt-token-${userId}-${Date.now()}`;
-      localStorage.setItem('meesho_auth_token', mockToken);
-      resolve(mockToken);
-    });
+  async refreshToken(): Promise<string> {
+    try {
+      const accessToken = localStorage.getItem('meesho_auth_token') || '';
+      const refreshToken = localStorage.getItem('meesho_auth_refreshToken') || '';
+      const response = await lastValueFrom(
+        this.http.post<any>('/api/auth/refresh-token', { accessToken, refreshToken })
+      );
+      const authData = response.data;
+      localStorage.setItem('meesho_auth_token', authData.accessToken);
+      localStorage.setItem('meesho_auth_refreshToken', authData.refreshToken);
+      return authData.accessToken;
+    } catch (e) {
+      this.logout();
+      return '';
+    }
+  }
+
+  async forgotPassword(email: string): Promise<any> {
+    return lastValueFrom(
+      this.http.post<any>('/api/auth/forgot-password', { email })
+    );
+  }
+
+  async resetPassword(payload: any): Promise<any> {
+    return lastValueFrom(
+      this.http.post<any>('/api/auth/reset-password', payload)
+    );
   }
 }

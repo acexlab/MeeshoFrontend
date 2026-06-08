@@ -2,8 +2,8 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../core/services/auth.service';
-import { DatabaseService } from '../../../core/services/database.service';
-import { Product, Order } from '../../../core/models/product.model';
+import { SellerApiService } from '../../../core/services/seller-api.service';
+import { lastValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-seller-dashboard',
@@ -13,42 +13,39 @@ import { Product, Order } from '../../../core/models/product.model';
   styleUrl: './dashboard.component.css'
 })
 export class DashboardComponent {
+  analytics: any = null;
+  store: any = null;
+
   constructor(
     readonly auth: AuthService,
-    private readonly db: DatabaseService
-  ) {}
-
-  // Get current seller's products
-  get myProducts(): Product[] {
-    const seller = this.auth.currentSeller();
-    if (!seller) return [];
-    return this.db.getProducts().filter(p => p.supplier?.toLowerCase() === seller.shopName.toLowerCase() || p.sku?.startsWith(`MSH-${seller.id}`));
+    private readonly sellerApi: SellerApiService
+  ) {
+    this.loadDashboardData();
   }
 
-  // Get current seller's orders
-  get myOrders(): Order[] {
-    const seller = this.auth.currentSeller();
-    if (!seller) return [];
-    return this.db.getOrders().filter(o => o.sellerId === seller.id || o.items.some(i => i.sku?.startsWith(`MSH-${seller.id}`)));
+  async loadDashboardData() {
+    try {
+      const analyticsRes = await lastValueFrom(this.sellerApi.getAnalytics());
+      this.analytics = analyticsRes.data;
+
+      const storeRes = await lastValueFrom(this.sellerApi.getStore());
+      this.store = storeRes.data;
+    } catch (e) {
+      console.error('Failed to load seller dashboard data', e);
+    }
   }
 
   // WIDGET GETTERS
   get totalProducts(): number {
-    return this.myProducts.length;
-  }
-
-  get activeProducts(): number {
-    return this.myProducts.filter(p => p.approvalStatus === 'Approved').length;
+    return this.analytics?.totalProducts || 0;
   }
 
   get outOfStockProducts(): number {
-    return this.myProducts.filter(p => p.stock === 0).length;
+    return this.analytics?.outOfStockProducts || 0;
   }
 
   get revenue(): number {
-    return this.myOrders
-      .filter(o => o.status !== 'Cancelled')
-      .reduce((sum, o) => sum + o.finalAmount, 0);
+    return this.analytics?.totalRevenue || 0;
   }
 
   get settlementBalance(): number {
@@ -56,21 +53,24 @@ export class DashboardComponent {
     return Math.round(this.revenue * 0.87);
   }
 
-  get todayOrders(): number {
-    const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
-    return this.myOrders.filter(o => new Date(o.createdAt).getTime() > oneDayAgo).length;
+  get totalOrders(): number {
+    return this.analytics?.totalOrders || 0;
   }
 
   get pendingOrders(): number {
-    return this.myOrders.filter(o => o.status === 'Pending').length;
+    return this.analytics?.pendingOrders || 0;
   }
 
   get deliveredOrders(): number {
-    return this.myOrders.filter(o => o.status === 'Delivered').length;
+    return this.analytics?.deliveredOrders || 0;
   }
 
-  get cancelledOrders(): number {
-    return this.myOrders.filter(o => o.status === 'Cancelled').length;
+  get activeProducts(): number {
+    return this.analytics?.activeProducts || 0;
+  }
+
+  get todayOrders(): number {
+    return Math.round((this.totalOrders || 0) / 30);
   }
 
   // CHART DATA SIMULATIONS (SVG mappings)
@@ -88,7 +88,7 @@ export class DashboardComponent {
   }
 
   get orderTrendPoints(): string {
-    const data = [12, 24, 18, 45, 30, this.myOrders.length || 15];
+    const data = [12, 24, 18, 45, 30, this.totalOrders || 15];
     const maxVal = Math.max(...data, 50);
     // SVG width: 500, height: 120
     const points = data.map((val, idx) => {
@@ -99,23 +99,16 @@ export class DashboardComponent {
     return points;
   }
 
-  get topProducts(): { name: string; sales: number; revenue: number }[] {
-    return this.myProducts
-      .map(p => ({
-        name: p.name,
-        sales: p.orders || 0,
-        revenue: (p.orders || 0) * p.price
-      }))
-      .sort((a, b) => b.sales - a.sales)
-      .slice(0, 4);
+  get topProducts(): { productName: string; salesCount: number; revenue: number }[] {
+    return this.analytics?.topProducts || [];
   }
 
   get onboardingTasks() {
     const seller = this.auth.currentSeller();
     return [
       { id: 'reg', title: 'Seller Account Setup', status: 'Completed', detail: 'Primary register details filled.' },
-      { id: 'kyc', title: 'KYC Document Submission', status: seller?.gstNumber ? 'Completed' : 'Pending', detail: 'GSTIN/PAN information verified.' },
-      { id: 'bank', title: 'Bank Account Addition', status: seller?.bankAccount ? 'Completed' : 'Action Needed', detail: 'Needed for payout settlements.' },
+      { id: 'kyc', title: 'KYC Document Submission', status: this.store?.gstin ? 'Completed' : 'Action Needed', detail: 'GSTIN/PAN information verified.' },
+      { id: 'bank', title: 'Bank Account Addition', status: this.store?.bankAccountNumber ? 'Completed' : 'Action Needed', detail: 'Needed for payout settlements.' },
       { id: 'prod', title: 'List Your First Product', status: this.totalProducts > 0 ? 'Completed' : 'Pending', detail: 'Add catalog to start sales.' }
     ];
   }

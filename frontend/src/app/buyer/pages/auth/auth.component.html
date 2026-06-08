@@ -9,21 +9,92 @@
       </ul>
       
       <form (submit)="$event.preventDefault(); buyerService.authSubmit()" style="display: flex; flex-direction: column; gap: 12px;">
-        <label style="display: flex; flex-direction: column; text-align: left; gap: 4px; font-size: 13px; font-weight: bold;">
-          Email Address
-          <input name="email" type="email" [(ngModel)]="buyerService.authEmail" placeholder="Enter email" style="height: 40px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 6px; font-size: 14px;" required />
-        </label>
-        <label style="display: flex; flex-direction: column; text-align: left; gap: 4px; font-size: 13px; font-weight: bold;">
-          Password
-          <input name="password" type="password" [(ngModel)]="buyerService.authPassword" placeholder="Enter password" style="height: 40px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 6px; font-size: 14px;" required />
-        </label>
+        @if (buyerService.authMode === 'OTP') {
+          <div style="background: #e6f7ff; border: 1px solid #91d5ff; padding: 12px; border-radius: 6px; font-size: 13px; color: #0050b3; margin-bottom: 8px;">
+            An OTP has been sent to your email via Brevo. Please enter it below to verify your account.
+          </div>
+          <label style="display: flex; flex-direction: column; text-align: left; gap: 4px; font-size: 13px; font-weight: bold;">
+            OTP Code
+            <input name="otp" type="text" [(ngModel)]="buyerService.authOtpCode" placeholder="Enter 6-digit OTP" style="height: 40px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 6px; font-size: 14px;" required />
+          </label>
+          <div style="text-align: right;">
+            <a href="javascript:void(0)" (click)="buyerService.resendOtp()" style="color: var(--meesho-purple); font-size: 13px; text-decoration: none; font-weight: 500;">Resend OTP</a>
+          </div>
+        } @else if (buyerService.authMode === 'ForgotPassword') {
+          <div style="background: #f6ffed; border: 1px solid #b7eb8f; padding: 12px; border-radius: 6px; font-size: 13px; color: #389e0d; margin-bottom: 8px;">
+            Enter your registered email address to receive a password reset OTP.
+          </div>
+          <label style="display: flex; flex-direction: column; text-align: left; gap: 4px; font-size: 13px; font-weight: bold;">
+            Email Address
+            <input name="email" type="email" [(ngModel)]="buyerService.authEmail" placeholder="Enter email" style="height: 40px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 6px; font-size: 14px;" required />
+          </label>
+        } @else if (buyerService.authMode === 'ResetPassword') {
+          <div style="background: #e6f7ff; border: 1px solid #91d5ff; padding: 12px; border-radius: 6px; font-size: 13px; color: #0050b3; margin-bottom: 8px;">
+            A password reset OTP has been sent to your email. Enter it below along with your new password.
+          </div>
+          <label style="display: flex; flex-direction: column; text-align: left; gap: 4px; font-size: 13px; font-weight: bold;">
+            Email Address
+            <input name="email" type="email" [(ngModel)]="buyerService.authEmail" placeholder="Enter email" style="height: 40px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 6px; font-size: 14px;" required readonly />
+          </label>
+          <label style="display: flex; flex-direction: column; text-align: left; gap: 4px; font-size: 13px; font-weight: bold;">
+            OTP Code
+            <input name="otp" type="text" [(ngModel)]="buyerService.authOtpCode" placeholder="Enter 6-digit OTP" style="height: 40px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 6px; font-size: 14px;" required />
+          </label>
+          <label style="display: flex; flex-direction: column; text-align: left; gap: 4px; font-size: 13px; font-weight: bold;">
+            New Password
+            <input name="password" type="password" [(ngModel)]="buyerService.authPassword" placeholder="Enter new password" style="height: 40px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 6px; font-size: 14px;" required />
+          </label>
+        } @else {
+          @if (buyerService.authMode === 'SignUp') {
+            <label style="display: flex; flex-direction: column; text-align: left; gap: 4px; font-size: 13px; font-weight: bold;">
+              First Name
+              <input name="firstName" type="text" [(ngModel)]="buyerService.authFirstName" placeholder="Enter first name" style="height: 40px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 6px; font-size: 14px;" required />
+            </label>
+            <label style="display: flex; flex-direction: column; text-align: left; gap: 4px; font-size: 13px; font-weight: bold;">
+              Last Name
+              <input name="lastName" type="text" [(ngModel)]="buyerService.authLastName" placeholder="Enter last name" style="height: 40px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 6px; font-size: 14px;" required />
+            </label>
+          }
+          <label style="display: flex; flex-direction: column; text-align: left; gap: 4px; font-size: 13px; font-weight: bold;">
+            Email Address
+            <input name="email" type="email" [(ngModel)]="buyerService.authEmail" placeholder="Enter email" style="height: 40px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 6px; font-size: 14px;" required />
+          </label>
+          <label style="display: flex; flex-direction: column; text-align: left; gap: 4px; font-size: 13px; font-weight: bold;">
+            Password
+            <input name="password" type="password" [(ngModel)]="buyerService.authPassword" placeholder="Enter password" style="height: 40px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 6px; font-size: 14px;" required />
+          </label>
+          @if (buyerService.authMode === 'Login') {
+            <div style="text-align: right; margin-top: -4px;">
+              <a href="javascript:void(0)" (click)="buyerService.authMode = 'ForgotPassword'; buyerService.authError = ''" style="color: var(--meesho-purple); font-size: 13px; text-decoration: none; font-weight: 500;">Forgot Password?</a>
+            </div>
+          }
+        }
 
         @if (buyerService.authError) {
           <span style="color: red; font-size: 13px; text-align: left;">{{ buyerService.authError }}</span>
         }
+        
         <button type="submit" style="background: var(--meesho-pink); color: white; border: none; height: 44px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 12px; font-size: 15px;">
-          Continue
+          {{ buyerService.authMode === 'OTP' ? 'Verify OTP' : 
+             (buyerService.authMode === 'SignUp' ? 'Sign Up' : 
+             (buyerService.authMode === 'ForgotPassword' ? 'Send OTP' : 
+             (buyerService.authMode === 'ResetPassword' ? 'Reset Password' : 'Login'))) }}
         </button>
+
+        @if (buyerService.authMode === 'Login' || buyerService.authMode === 'SignUp') {
+          <div style="text-align: center; margin-top: 16px; font-size: 13px; color: var(--text-grey);">
+            {{ buyerService.authMode === 'Login' ? "Don't have an account?" : "Already have an account?" }} 
+            <a href="javascript:void(0)" (click)="buyerService.toggleAuthMode()" style="color: var(--meesho-purple); font-weight: bold; text-decoration: none;">
+              {{ buyerService.authMode === 'Login' ? 'Sign Up' : 'Login' }}
+            </a>
+          </div>
+        } @else if (buyerService.authMode === 'ForgotPassword' || buyerService.authMode === 'ResetPassword') {
+          <div style="text-align: center; margin-top: 16px; font-size: 13px; color: var(--text-grey);">
+            <a href="javascript:void(0)" (click)="buyerService.authMode = 'Login'; buyerService.authError = ''" style="color: var(--meesho-purple); font-weight: bold; text-decoration: none;">
+              Back to Login
+            </a>
+          </div>
+        }
       </form>
     </div>
   </div>

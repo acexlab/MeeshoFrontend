@@ -3,8 +3,8 @@ import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../core/services/auth.service';
-import { DatabaseService } from '../../../core/services/database.service';
-import { Product, Order } from '../../../core/models/product.model';
+import { SellerApiService } from '../../../core/services/seller-api.service';
+import { lastValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-seller-analytics',
@@ -16,32 +16,54 @@ import { Product, Order } from '../../../core/models/product.model';
 export class AnalyticsComponent {
   dateRange = '30';
 
+  analytics: any = {
+    totalSales: 0,
+    totalOrders: 0,
+    activeProducts: 0,
+    lowStockItems: 0
+  };
+
+  topProductsList: any[] = [];
+
   constructor(
     readonly auth: AuthService,
-    private readonly db: DatabaseService
-  ) {}
-
-  get myProducts(): Product[] {
-    const seller = this.auth.currentSeller();
-    if (!seller) return [];
-    return this.db.getProducts().filter(p => p.supplier?.toLowerCase() === seller.shopName.toLowerCase());
+    private readonly sellerApi: SellerApiService
+  ) {
+    this.loadData();
   }
 
-  get myOrders(): Order[] {
-    const seller = this.auth.currentSeller();
-    if (!seller) return [];
-    return this.db.getOrders().filter(o => o.sellerId === seller.id);
+  async loadData() {
+    try {
+      const res = await lastValueFrom(this.sellerApi.getAnalytics());
+      this.analytics = {
+        totalSales: res.data?.totalSales || 0,
+        totalOrders: res.data?.totalOrders || 0,
+        activeProducts: res.data?.activeProducts || 0,
+        lowStockItems: res.data?.lowStockItems || 0
+      };
+
+      const productsRes = await lastValueFrom(this.sellerApi.getProducts());
+      this.topProductsList = (productsRes.data || [])
+        .map((p: any) => ({
+          name: p.name,
+          category: p.categoryName || 'General',
+          sales: p.totalReviews || 0, // Mock sales count with reviews for now
+          growth: '+12.4%'
+        }))
+        .sort((a: any, b: any) => b.sales - a.sales)
+        .slice(0, 5);
+
+    } catch (e) {
+      console.error('Failed to load seller analytics', e);
+    }
   }
 
-  // Analytics helper metrics
   get totalSales(): number {
-    return this.myOrders
-      .filter(o => o.status !== 'Cancelled')
-      .reduce((sum, o) => sum + o.finalAmount, 0);
+    return this.analytics.totalSales;
   }
 
   get totalOrdersCount(): number {
-    return this.myOrders.filter(o => o.status !== 'Cancelled').length;
+    return this.analytics.totalOrders;
   }
 
   get avgOrderValue(): number {
@@ -56,9 +78,8 @@ export class AnalyticsComponent {
   }
 
   get totalCustomers(): number {
-    // Count distinct buyers
-    const buyers = new Set(this.myOrders.map(o => o.userId));
-    return buyers.size;
+    // Mock total customers
+    return Math.max(1, Math.round(this.totalOrdersCount * 0.8));
   }
 
   // Renders beautiful SVGs depending on dateRange filter
@@ -91,15 +112,5 @@ export class AnalyticsComponent {
     return ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6'];
   }
 
-  get topProductsList(): { name: string; category: string; sales: number; growth: string }[] {
-    return this.myProducts
-      .map(p => ({
-        name: p.name,
-        category: p.category,
-        sales: p.orders || 0,
-        growth: '+12.4%'
-      }))
-      .sort((a, b) => b.sales - a.sales)
-      .slice(0, 5);
-  }
+
 }

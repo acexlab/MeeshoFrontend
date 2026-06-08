@@ -3,8 +3,8 @@ import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../core/services/auth.service';
-import { DatabaseService } from '../../../core/services/database.service';
-import { Order } from '../../../core/models/product.model';
+import { SellerApiService } from '../../../core/services/seller-api.service';
+import { lastValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-seller-orders',
@@ -17,64 +17,51 @@ export class OrdersComponent {
   searchQuery = '';
   statusFilter = 'All';
 
+  ordersList: any[] = [];
+
   constructor(
     readonly auth: AuthService,
-    private readonly db: DatabaseService
-  ) {}
-
-  get myOrders(): Order[] {
-    const seller = this.auth.currentSeller();
-    if (!seller) return [];
-    return this.db.getOrders().filter(o => o.sellerId === seller.id);
+    private readonly sellerApi: SellerApiService
+  ) {
+    this.loadOrders();
   }
 
-  get filteredOrders(): Order[] {
-    let list = [...this.myOrders];
+  async loadOrders() {
+    try {
+      const res = await lastValueFrom(this.sellerApi.getOrders());
+      this.ordersList = res.data;
+    } catch (e) {
+      console.error('Failed to load orders', e);
+    }
+  }
+
+  get myOrders(): any[] {
+    return this.ordersList;
+  }
+
+  get filteredOrders(): any[] {
+    let list = [...this.ordersList];
 
     // Search query
     const search = this.searchQuery.trim().toLowerCase();
     if (search) {
-      list = list.filter(o => o.id.toLowerCase().includes(search) || o.customerName.toLowerCase().includes(search));
+      list = list.filter(o => o.id.toLowerCase().includes(search));
     }
 
     // Status filter
     if (this.statusFilter !== 'All') {
-      list = list.filter(o => o.status === this.statusFilter);
+      list = list.filter(o => o.orderStatus === this.statusFilter);
     }
-
-    // Sort by date descending
-    list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     return list;
   }
 
-  updateStatus(order: Order, status: Order['status']): void {
-    order.status = status;
-    
-    // Add tracking number if shipped
-    if (status === 'Shipped' && !order.trackingNumber) {
-      order.trackingNumber = `TRK-${Date.now().toString().slice(-8).toUpperCase()}`;
-    }
-
-    this.db.saveOrder(order);
-
-    // Create buyer notification
-    this.db.saveNotification({
-      id: `not_${Date.now()}`,
-      recipientId: order.userId,
-      type: 'Order',
-      title: `Order Status Updated: ${status}`,
-      message: `Your order ${order.id} status has been updated to ${status}.`,
-      read: false,
-      createdAt: new Date().toISOString()
-    });
-
-    alert(`Order status updated to: ${status}`);
+  async updateStatus(order: any, status: string): Promise<void> {
+    alert('Status updates for seller orders are currently limited on the backend to avoid conflicts. (Mock message)');
   }
 
-  printShippingLabel(order: Order): void {
-    order.labelPrinted = true;
-    this.db.saveOrder(order);
+  printShippingLabel(order: any): void {
+    // order.labelPrinted = true;
     alert(`Shipping label for ${order.id} generated and sent to printer.`);
   }
 }

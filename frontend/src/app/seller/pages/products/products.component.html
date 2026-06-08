@@ -59,37 +59,35 @@
             <tr>
               <td>
                 <div class="product-cell">
-                  <img [src]="prod.image" alt="" />
+                  <img [src]="prod.images?.[0] || 'assets/placeholder.jpg'" alt="" />
                   <div>
                     <h4>{{ prod.name }}</h4>
                     <small>{{ prod.brand || 'No Brand' }}</small>
                   </div>
                 </div>
               </td>
-              <td><code>{{ prod.sku }}</code></td>
-              <td>{{ prod.category }}</td>
+              <td><code>{{ prod.variants?.[0]?.sku || 'N/A' }}</code></td>
+              <td>{{ prod.categoryName || 'General' }}</td>
               <td>
-                <b class="price-val">Rs {{ prod.price }}</b>
-                @if (prod.originalPrice > prod.price) {
-                  <span class="original-val">Rs {{ prod.originalPrice }}</span>
+                <b class="price-val">Rs {{ prod.variants?.[0]?.price || 0 }}</b>
+                @if ((prod.variants?.[0]?.mrp || 0) > (prod.variants?.[0]?.price || 0)) {
+                  <span class="original-val">Rs {{ prod.variants?.[0]?.mrp }}</span>
                 }
               </td>
               <td>
-                <span [class.out-of-stock]="(prod.stock || 0) === 0" [class.low-stock]="(prod.stock || 0) > 0 && (prod.stock || 0) < 10">
-                  {{ prod.stock || 0 }} units
+                <span [class.out-of-stock]="(prod.variants?.[0]?.stock || 0) === 0" [class.low-stock]="(prod.variants?.[0]?.stock || 0) > 0 && (prod.variants?.[0]?.stock || 0) < 10">
+                  {{ prod.variants?.[0]?.stock || 0 }} units
                 </span>
               </td>
               <td>
-                <span class="status-badge" [class.approved]="prod.approvalStatus === 'Approved'"
-                      [class.pending]="prod.approvalStatus === 'Pending Approval'"
-                      [class.draft]="prod.approvalStatus === 'Draft'"
-                      [class.rejected]="prod.approvalStatus === 'Rejected'">
-                  {{ prod.approvalStatus }}
+                <span class="status-badge" [class.approved]="prod.isApproved"
+                      [class.pending]="!prod.isApproved">
+                  {{ prod.isApproved ? 'Approved' : 'Pending Approval' }}
                 </span>
               </td>
               <td>
                 <div class="actions-cell">
-                  @if (prod.approvalStatus === 'Draft') {
+                  @if (!prod.isApproved) {
                     <button class="action-btn text-purple" (click)="changeStatus(prod, 'Pending Approval')">Submit Review</button>
                   }
                   <button class="action-btn" [routerLink]="['/seller/products/edit', prod.id]">Edit</button>

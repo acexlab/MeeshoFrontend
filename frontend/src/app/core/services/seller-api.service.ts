@@ -37,51 +37,44 @@ export class SellerApiService {
 
   constructor(private readonly http: HttpClient) {}
 
-  registerSeller(request: SellerRegistrationRequest): Observable<unknown> {
-    return this.http.post(`${this.baseUrl}/register`, request);
+  private getHeaders() {
+    const token = localStorage.getItem('meesho_auth_token');
+    return { headers: { Authorization: `Bearer ${token}` } };
   }
 
-  loginSeller(request: SellerLoginRequest): Observable<unknown> {
-    return this.http.post(`${this.baseUrl}/login`, request);
+  getStore(): Observable<any> {
+    return this.http.get(`${this.baseUrl}/store`, this.getHeaders());
   }
 
-  getDashboard(): Observable<unknown> {
-    return this.http.get(`${this.baseUrl}/dashboard`);
+  updateStore(payload: any): Observable<any> {
+    return this.http.put(`${this.baseUrl}/store`, payload, this.getHeaders());
   }
 
-  updateVerification(type: 'kyc' | 'gst' | 'pan' | 'bank' | 'documents', payload: unknown): Observable<unknown> {
-    return this.http.put(`${this.baseUrl}/verification/${type}`, payload);
+  getProducts(): Observable<any> {
+    return this.http.get(`${this.baseUrl}/products`, this.getHeaders());
   }
 
-  addProduct(request: SellerProductRequest): Observable<unknown> {
-    return this.http.post(`${this.baseUrl}/products`, request);
+  addProduct(request: any): Observable<any> {
+    return this.http.post(`${this.baseUrl}/products`, request, this.getHeaders());
   }
 
-  bulkUploadProducts(requests: SellerProductRequest[]): Observable<unknown> {
-    return this.http.post(`${this.baseUrl}/products/bulk`, requests);
+  updateProduct(id: string, request: any): Observable<any> {
+    return this.http.put(`${this.baseUrl}/products/${id}`, request, this.getHeaders());
   }
 
-  updateProductApproval(productSku: string, status: 'Approved' | 'In Review' | 'Rejected'): Observable<unknown> {
-    return this.http.patch(`${this.baseUrl}/products/${productSku}/approval`, { status });
+  deleteProduct(id: string): Observable<any> {
+    return this.http.delete(`${this.baseUrl}/products/${id}`, this.getHeaders());
   }
 
-  updateStock(productSku: string, stock: number): Observable<unknown> {
-    return this.http.patch(`${this.baseUrl}/inventory/${productSku}/stock`, { stock });
+  updateStock(variantId: string, stock: number): Observable<any> {
+    return this.http.put(`${this.baseUrl}/inventory/${variantId}`, stock, { ...this.getHeaders(), headers: { ...this.getHeaders().headers, 'Content-Type': 'application/json' } });
   }
 
-  addWarehouse(payload: { name: string; location: string }): Observable<unknown> {
-    return this.http.post(`${this.baseUrl}/warehouses`, payload);
+  getAnalytics(): Observable<any> {
+    return this.http.get(`${this.baseUrl}/analytics`, this.getHeaders());
   }
 
-  updateOrderStatus(orderId: string, status: 'Accepted' | 'Rejected' | 'Dispatched'): Observable<unknown> {
-    return this.http.patch(`${this.baseUrl}/orders/${orderId}/status`, { status });
-  }
-
-  printShippingLabel(orderId: string): Observable<unknown> {
-    return this.http.post(`${this.baseUrl}/orders/${orderId}/shipping-label`, {});
-  }
-
-  getFinancialReports(): Observable<unknown> {
-    return this.http.get(`${this.baseUrl}/financials`);
+  getOrders(): Observable<any> {
+    return this.http.get(`${this.baseUrl}/orders`, this.getHeaders());
   }
 }

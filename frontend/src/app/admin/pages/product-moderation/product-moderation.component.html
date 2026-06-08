@@ -49,15 +49,15 @@
             <tr>
               <td>
                 <div class="product-cell">
-                  <img [src]="prod.image" alt="" />
+                  <img [src]="prod.images?.[0] || 'assets/placeholder.jpg'" alt="" />
                   <div>
                     <h4>{{ prod.name }}</h4>
-                    <small>{{ prod.category }}</small>
+                    <small>{{ prod.categoryName }}</small>
                   </div>
                 </div>
               </td>
-              <td><code>{{ prod.sku }}</code></td>
-              <td><strong>{{ prod.supplier }}</strong></td>
+              <td><code>{{ prod.sku || 'N/A' }}</code></td>
+              <td><strong>{{ prod.sellerName || 'Supplier' }}</strong></td>
               <td>
                 <b class="price-val">Rs {{ prod.price }}</b>
                 @if (prod.badge) {
@@ -65,21 +65,18 @@
                 }
               </td>
               <td>
-                <span class="status-badge" [class.approved]="prod.approvalStatus === 'Approved'"
-                      [class.pending]="prod.approvalStatus === 'Pending Approval'"
-                      [class.draft]="prod.approvalStatus === 'Draft'"
-                      [class.rejected]="prod.approvalStatus === 'Rejected'"
-                      [class.inactive]="prod.approvalStatus === 'Inactive'">
-                  {{ prod.approvalStatus }}
+                <span class="status-badge" [class.approved]="prod.isApproved"
+                      [class.pending]="!prod.isApproved">
+                  {{ prod.isApproved ? 'Approved' : 'Pending Approval' }}
                 </span>
               </td>
               <td>
                 <div class="actions-cell">
-                  @if (prod.approvalStatus === 'Pending Approval') {
+                  @if (!prod.isApproved) {
                     <button class="action-btn text-green" (click)="approveProduct(prod)">Approve Listing</button>
                     <button class="action-btn text-red" (click)="rejectProduct(prod)">Reject</button>
                   }
-                  @if (prod.approvalStatus === 'Approved') {
+                  @if (prod.isApproved) {
                     <button class="action-btn" (click)="featureProduct(prod)">Feature</button>
                     <button class="action-btn" (click)="hideProduct(prod)">Hide Store</button>
                   }

@@ -91,7 +91,7 @@
     <div class="chart-card">
       <div class="card-header">
         <h3>Order Volume</h3>
-        <span class="legend">{{ myOrders.length }} Orders</span>
+        <span class="legend">{{ totalOrders }} Orders</span>
       </div>
       <div class="svg-chart-container">
         <svg viewBox="0 0 500 120" class="svg-line-chart">
@@ -158,10 +158,10 @@
               </tr>
             </thead>
             <tbody>
-              @for (prod of topProducts; track prod.name) {
+              @for (prod of topProducts; track prod.productName) {
                 <tr>
-                  <td class="bold-text">{{ prod.name }}</td>
-                  <td style="text-align: right;">{{ prod.sales }}</td>
+                  <td class="bold-text">{{ prod.productName }}</td>
+                  <td style="text-align: right;">{{ prod.salesCount }}</td>
                   <td style="text-align: right;" class="success-text">Rs {{ prod.revenue | number }}</td>
                 </tr>
               }

@@ -3,8 +3,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../core/services/auth.service';
-import { DatabaseService } from '../../../core/services/database.service';
-import { Product } from '../../../core/models/product.model';
+import { SellerApiService } from '../../../core/services/seller-api.service';
+import { lastValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-seller-product-edit',
@@ -14,8 +14,8 @@ import { Product } from '../../../core/models/product.model';
   styleUrl: './product-edit.component.css'
 })
 export class ProductEditComponent implements OnInit {
-  productId!: number;
-  product!: Product;
+  productId!: string | number;
+  product!: any;
 
   // Form fields
   name = '';
@@ -42,42 +42,56 @@ export class ProductEditComponent implements OnInit {
   constructor(
     private readonly route: ActivatedRoute,
     private readonly auth: AuthService,
-    private readonly db: DatabaseService,
+    private readonly sellerApi: SellerApiService,
     private readonly router: Router
   ) {}
 
   ngOnInit(): void {
-    this.categoriesList = this.db.getCategories().map(c => c.name);
+    // Categories should come from API, hardcoded for now
+    this.categoriesList = ['Sarees', 'Kurtis', 'Jewellery', 'Dresses', 'Menswear', 'Electronics', 'Home'];
     
     // Get product ID from route params
     const idParam = this.route.snapshot.paramMap.get('id');
     if (idParam) {
-      this.productId = Number(idParam);
+      this.productId = idParam;
       this.loadProduct();
     } else {
       this.errorMessage = 'Invalid product link.';
     }
   }
 
-  private loadProduct(): void {
-    const prod = this.db.getProducts().find(p => p.id === this.productId);
-    if (!prod) {
-      this.errorMessage = 'Product not found in database.';
-      return;
+  private async loadProduct(): Promise<void> {
+    try {
+      // Find the product among seller products
+      const res = await lastValueFrom(this.sellerApi.getProducts());
+      const prod = res.data?.find((p: any) => p.id === this.productId);
+
+      if (!prod) {
+        this.errorMessage = 'Product not found in database.';
+        return;
+      }
+      
+      this.product = prod;
+      this.name = prod.name;
+      this.description = prod.description || '';
+      this.category = prod.categoryName;
+      this.brand = prod.brand || '';
+      
+      const mainVariant = prod.variants?.[0];
+      if (mainVariant) {
+        this.price = mainVariant.price;
+        this.originalPrice = mainVariant.mrp;
+        this.stock = mainVariant.stock || 0;
+        this.sku = mainVariant.sku || '';
+      }
+      
+      // Variants array and tags not fully supported on backend create request yet, skip mapped inputs
+      this.variantsInput = '';
+      this.tagsInput = '';
+      this.images = prod.images ? [...prod.images] : [];
+    } catch (e) {
+      this.errorMessage = 'Failed to load product from API.';
     }
-    
-    this.product = prod;
-    this.name = prod.name;
-    this.description = prod.description || '';
-    this.category = prod.category;
-    this.brand = prod.brand || '';
-    this.price = prod.price;
-    this.originalPrice = prod.originalPrice;
-    this.stock = prod.stock || 0;
-    this.sku = prod.sku || '';
-    this.variantsInput = prod.variants ? prod.variants.join(', ') : '';
-    this.tagsInput = prod.tags ? prod.tags.join(', ') : '';
-    this.images = prod.images ? [...prod.images] : [prod.image];
   }
 
   // File drop/upload handlers
@@ -148,52 +162,28 @@ export class ProductEditComponent implements OnInit {
     }
   }
 
-  handleSubmit(status: 'Draft' | 'Pending Approval' | 'Approved'): void {
+  async handleSubmit(status: 'Draft' | 'Pending Approval' | 'Approved'): Promise<void> {
     if (!this.name || !this.price) {
       this.errorMessage = 'Product name and price are required fields.';
       return;
     }
 
-    const seller = this.auth.currentSeller();
-    if (!seller) {
-      this.errorMessage = 'No active seller session found.';
-      return;
-    }
-
     this.loading = true;
     try {
-      const updatedProduct: Product = {
-        ...this.product,
+      const request = {
         name: this.name,
-        category: this.category,
+        description: this.description || this.name,
+        brand: this.brand || 'No Brand',
+        categoryName: this.category,
+        sku: this.sku || `MSH-${Date.now().toString().slice(-6)}`,
         price: Number(this.price),
-        originalPrice: Number(this.originalPrice || (this.price * 1.5)),
-        image: this.images[0] || this.product.image,
-        supplier: seller.shopName,
-        sku: this.sku || this.product.sku,
+        mrp: Number(this.originalPrice || (this.price * 1.5)),
         stock: Number(this.stock),
-        approvalStatus: status,
-        variants: this.variantsInput ? this.variantsInput.split(',').map(v => v.trim()).filter(Boolean) : ['Free Size'],
-        images: this.images.length > 0 ? this.images : [this.product.image],
-        description: this.description,
-        brand: this.brand || seller.shopName,
-        tags: this.tagsInput ? this.tagsInput.split(',').map(t => t.trim()).filter(Boolean) : [this.category.toLowerCase()]
+        images: this.images.length > 0 ? this.images : ['https://images.unsplash.com/photo-1607083206968-13611e3d76db?auto=format&fit=crop&w=500&q=80'],
+        isApproved: false // Always reset to false to trigger review if edited? Backend logic will handle.
       };
 
-      this.db.saveProduct(updatedProduct);
-
-      // Create admin notification if submitting review
-      if (status === 'Pending Approval' && this.product.approvalStatus !== 'Pending Approval') {
-        this.db.saveNotification({
-          id: `not_${Date.now()}`,
-          recipientId: 'admin',
-          type: 'Product',
-          title: 'Product Review Required',
-          message: `${seller.shopName} edited product: ${this.name}. Requires approval.`,
-          read: false,
-          createdAt: new Date().toISOString()
-        });
-      }
+      await lastValueFrom(this.sellerApi.updateProduct(this.productId as string, request as any));
 
       alert('Product changes saved successfully.');
       this.router.navigate(['/seller/products']);

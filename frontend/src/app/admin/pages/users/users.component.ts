@@ -2,8 +2,9 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { DatabaseService } from '../../../core/services/database.service';
+import { AdminApiService } from '../../../core/services/admin-api.service';
 import { User } from '../../../core/models/product.model';
+import { lastValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-admin-users',
@@ -16,19 +17,32 @@ export class UsersComponent {
   searchQuery = '';
   statusFilter = 'All';
 
-  constructor(private readonly db: DatabaseService) {}
+  usersList: User[] = [];
+
+  constructor(private readonly adminApi: AdminApiService) {
+    this.loadUsers();
+  }
+
+  async loadUsers() {
+    try {
+      const res = await lastValueFrom(this.adminApi.getUsers());
+      // Only display Customers / Buyers in user list, or all non-admin users
+      this.usersList = (res.data || []).filter((u: any) => u.roleName === 'Customer' || !u.roleName);
+    } catch (e) {
+      console.error('Failed to load users', e);
+    }
+  }
 
   get users(): User[] {
-    // Only display Customers / Buyers in user list, or all non-admin users
-    return this.db.getUsers().filter(u => u.role === 'Customer');
+    return this.usersList;
   }
 
   get filteredUsers(): User[] {
-    let list = [...this.users];
+    let list = [...this.usersList];
     
     const search = this.searchQuery.trim().toLowerCase();
     if (search) {
-      list = list.filter(u => u.name.toLowerCase().includes(search) || u.email.toLowerCase().includes(search) || u.phone.includes(search));
+      list = list.filter(u => (u.name || '').toLowerCase().includes(search) || (u.email || '').toLowerCase().includes(search) || (u.phone || '').includes(search));
     }
 
     if (this.statusFilter !== 'All') {
@@ -38,24 +52,36 @@ export class UsersComponent {
     return list;
   }
 
-  toggleStatus(user: User): void {
+  async toggleStatus(user: User): Promise<void> {
     const nextStatus = user.status === 'Active' ? 'Inactive' : 'Active';
-    user.status = nextStatus;
-    this.db.saveUser(user);
-    alert(`User status changed to ${nextStatus}.`);
-  }
-
-  banUser(user: User): void {
-    if (confirm(`Are you sure you want to ban ${user.name}? This will prevent them from logging in.`)) {
-      user.status = 'Banned';
-      this.db.saveUser(user);
-      alert('User has been banned.');
+    try {
+      await lastValueFrom(this.adminApi.updateUserStatus(user.id as string, nextStatus));
+      user.status = nextStatus;
+      alert(`User status changed to ${nextStatus}.`);
+    } catch (e) {
+      alert(`Failed to update user status.`);
     }
   }
 
-  unbanUser(user: User): void {
-    user.status = 'Active';
-    this.db.saveUser(user);
-    alert('User has been unbanned.');
+  async banUser(user: User): Promise<void> {
+    if (confirm(`Are you sure you want to ban ${user.name}? This will prevent them from logging in.`)) {
+      try {
+        await lastValueFrom(this.adminApi.updateUserStatus(user.id as string, 'Banned'));
+        user.status = 'Banned';
+        alert('User has been banned.');
+      } catch (e) {
+        alert('Failed to ban user.');
+      }
+    }
+  }
+
+  async unbanUser(user: User): Promise<void> {
+    try {
+      await lastValueFrom(this.adminApi.updateUserStatus(user.id as string, 'Active'));
+      user.status = 'Active';
+      alert('User has been unbanned.');
+    } catch (e) {
+      alert('Failed to unban user.');
+    }
   }
 }

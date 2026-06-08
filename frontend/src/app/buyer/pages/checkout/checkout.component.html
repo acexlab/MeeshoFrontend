@@ -49,10 +49,9 @@
 
         <label style="display: flex; flex-direction: column; gap: 4px; border-top: 1px solid #f3f2f8; padding-top: 16px; margin-top: 8px;">
           Payment Method
-          <select style="height: 40px; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
-            <option>Cash on Delivery (COD)</option>
-            <option>UPI / Net Banking</option>
-            <option>Credit / Debit Card</option>
+          <select [(ngModel)]="buyerService.selectedPaymentMethod" style="height: 40px; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+            <option value="COD">Cash on Delivery (COD)</option>
+            <option value="Online">Pay Online (Razorpay)</option>
           </select>
         </label>
       </div>

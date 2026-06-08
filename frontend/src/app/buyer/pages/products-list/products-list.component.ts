@@ -10,7 +10,7 @@ import { ProductCardComponent } from '../../components/product-card/product-card
 @Component({
   selector: 'app-buyer-products-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ProductCardComponent],
+  imports: [CommonModule, FormsModule, ProductCardComponent],
   templateUrl: './products-list.component.html'
 })
 export class ProductsListComponent implements OnInit {
@@ -46,7 +46,9 @@ export class ProductsListComponent implements OnInit {
       repeatedList.push({
         ...item,
         // Virtual unique ID to prevent key collisions in @for block
-        id: item.id + (100000 * Math.floor(repeatedList.length / baseList.length))
+        id: typeof item.id === 'number' 
+          ? item.id + (100000 * Math.floor(repeatedList.length / baseList.length))
+          : `${item.id}-${Math.floor(repeatedList.length / baseList.length)}`
       });
       index++;
     }

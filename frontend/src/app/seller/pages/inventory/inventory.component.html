@@ -45,23 +45,23 @@
                   <td>
                     <div class="prod-cell">
                       <strong>{{ prod.name }}</strong>
-                      <span>SKU: <code>{{ prod.sku }}</code></span>
+                      <span>SKU: <code>{{ prod.variants?.[0]?.sku || 'N/A' }}</code></span>
                     </div>
                   </td>
                   <!-- Reserved: 10% of stock (mocked) or order counts -->
                   <td style="text-align: center; color: #6f6b82;">
-                    {{ prod.orders ? (prod.orders / 10 | number:'1.0-0') : 2 }}
+                    2
                   </td>
                   <td style="text-align: center;">
-                    <strong [class.danger-txt]="(prod.stock || 0) < 10">{{ prod.stock || 0 }}</strong>
+                    <strong [class.danger-txt]="(prod.variants?.[0]?.stock || 0) < 10">{{ prod.variants?.[0]?.stock || 0 }}</strong>
                   </td>
                   <td style="text-align: center;">
-                    <input type="number" [value]="prod.stock" (change)="quickSetStock(prod, $event)" class="stock-input" min="0" />
+                    <input type="number" [value]="prod.variants?.[0]?.stock || 0" (change)="quickSetStock(prod, $event)" class="stock-input" min="0" />
                   </td>
                   <td style="text-align: right;">
                     <div class="btn-group">
                       <button (click)="updateStock(prod, 10)" class="quick-btn">+10</button>
-                      <button (click)="updateStock(prod, -10)" class="quick-btn" [disabled]="(prod.stock || 0) < 10">-10</button>
+                      <button (click)="updateStock(prod, -10)" class="quick-btn" [disabled]="(prod.variants?.[0]?.stock || 0) < 10">-10</button>
                     </div>
                   </td>
                 </tr>

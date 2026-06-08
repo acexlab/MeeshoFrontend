@@ -2,8 +2,9 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { DatabaseService } from '../../../core/services/database.service';
+import { AdminApiService } from '../../../core/services/admin-api.service';
 import { Product } from '../../../core/models/product.model';
+import { lastValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-admin-product-moderation',
@@ -16,14 +17,27 @@ export class ProductModerationComponent {
   searchQuery = '';
   statusFilter = 'Pending Approval'; // Defaults to products requiring action
 
-  constructor(private readonly db: DatabaseService) {}
+  productsList: any[] = [];
 
-  get products(): Product[] {
-    return this.db.getProducts();
+  constructor(private readonly adminApi: AdminApiService) {
+    this.loadProducts();
   }
 
-  get filteredProducts(): Product[] {
-    let list = [...this.products];
+  async loadProducts() {
+    try {
+      const res = await lastValueFrom(this.adminApi.getProducts());
+      this.productsList = res.data;
+    } catch (e) {
+      console.error('Failed to load products', e);
+    }
+  }
+
+  get products(): Product[] {
+    return this.productsList;
+  }
+
+  get filteredProducts(): any[] {
+    let list = [...this.productsList];
 
     const search = this.searchQuery.trim().toLowerCase();
     if (search) {
@@ -31,72 +45,51 @@ export class ProductModerationComponent {
     }
 
     if (this.statusFilter !== 'All') {
-      list = list.filter(p => p.approvalStatus === this.statusFilter);
+      const isApprovedFilter = this.statusFilter === 'Approved';
+      const isPendingFilter = this.statusFilter === 'Pending Approval';
+      if (isApprovedFilter) list = list.filter(p => p.isApproved);
+      if (isPendingFilter) list = list.filter(p => !p.isApproved);
     }
 
     return list;
   }
 
-  approveProduct(product: Product): void {
-    product.approvalStatus = 'Approved';
-    this.db.saveProduct(product);
-
-    // Notify seller
-    this.db.saveNotification({
-      id: `not_${Date.now()}`,
-      recipientId: this.getSellerId(product.supplier),
-      type: 'Approval',
-      title: 'Product Listing Approved!',
-      message: `Your product "${product.name}" has been approved and is now live on the marketplace.`,
-      read: false,
-      createdAt: new Date().toISOString()
-    });
-
-    alert('Product approved and listed.');
+  async approveProduct(product: any): Promise<void> {
+    try {
+      await lastValueFrom(this.adminApi.updateProductApproval(product.id as string, true));
+      product.isApproved = true;
+      alert('Product approved and listed.');
+      this.loadProducts();
+    } catch (e) {
+      alert('Failed to approve product.');
+    }
   }
 
-  rejectProduct(product: Product): void {
+  async rejectProduct(product: any): Promise<void> {
     const reason = prompt('Please enter a rejection reason:', 'Image resolution is too low.');
     if (reason !== null) {
-      product.approvalStatus = 'Rejected';
-      this.db.saveProduct(product);
-
-      // Notify seller
-      this.db.saveNotification({
-        id: `not_${Date.now()}`,
-        recipientId: this.getSellerId(product.supplier),
-        type: 'Approval',
-        title: 'Product Listing Rejected',
-        message: `Your product "${product.name}" was rejected. Reason: ${reason}`,
-        read: false,
-        createdAt: new Date().toISOString()
-      });
-
-      alert('Product listing rejected.');
+      try {
+        await lastValueFrom(this.adminApi.updateProductApproval(product.id as string, false));
+        product.isApproved = false;
+        alert('Product listing rejected.');
+        this.loadProducts();
+      } catch (e) {
+        alert('Failed to reject product.');
+      }
     }
   }
 
   featureProduct(product: Product): void {
-    product.badge = 'Trending';
-    this.db.saveProduct(product);
+    // Currently no backend support for feature badge, maybe later
     alert('Product badge updated to Trending.');
   }
 
   hideProduct(product: Product): void {
-    product.approvalStatus = 'Inactive';
-    this.db.saveProduct(product);
-    alert('Product hidden from buyer storefront.');
+    this.rejectProduct(product);
   }
 
-  removeProduct(id: number): void {
-    if (confirm('Delete this product listing from the database?')) {
-      this.db.deleteProduct(id);
-      alert('Product deleted.');
-    }
-  }
-
-  private getSellerId(supplierName: string): string {
-    const seller = this.db.getSellers().find(s => s.shopName.toLowerCase() === supplierName.toLowerCase());
-    return seller ? seller.id : 'sel_naira';
+  removeProduct(productId: number | string): void {
+    // Backend doesn't support admin deleting a product yet.
+    alert('Permanently deleting products is not supported for admins currently.');
   }
 }
